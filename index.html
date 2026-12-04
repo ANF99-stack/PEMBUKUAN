@@ -171,7 +171,69 @@ let matrixMode=false;
 let boot=null,current='PENJUALAN';
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
 function context(){return {role:document.getElementById('role').value,branch:document.getElementById('branch').value,user:'Pengguna Uji'};}
-function call(fn,arg,ok,fail){google.script.run.withSuccessHandler(ok).withFailureHandler(fail||((e)=>notify(e.message||String(e))))[fn](arg);}
+// URL Web App GAS Pembukuan. Isi dengan URL deployment yang berakhiran /exec.
+const M5_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw6hYUx9fo3zLOY8auI--HOL3HvFaJOcW_6E56KFr3WfBbav7kSwKtky28QLCbqMo0JSQ/exec';
+const M5_API_TIMEOUT_MS = 60000;
+
+/**
+ * Komunikasi langsung GitHub Pages -> GAS.
+ * Menggunakan POST form ke hidden iframe + postMessage untuk menghindari CORS
+ * tanpa proxy/Worker. Data tidak dikirim ke layanan pihak ketiga.
+ */
+function m5DirectGasRequest(action, payload){
+ return new Promise((resolve,reject)=>{
+  const endpoint=String(M5_GAS_API_URL||'').trim();
+  if(!endpoint || endpoint.indexOf('/macros/s/')<0 || !/\/exec(?:\?|$)/.test(endpoint)){
+   reject(new Error('URL Web App GAS belum diatur. Isi M5_GAS_API_URL dengan URL deployment GAS Pembukuan yang berakhiran /exec.'));
+   return;
+  }
+  const requestId='m5_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
+  const frame=document.createElement('iframe');
+  frame.name='m5_api_frame_'+requestId;
+  frame.title='Koneksi API Pembukuan';
+  frame.style.cssText='display:none;width:0;height:0;border:0;';
+  frame.setAttribute('aria-hidden','true');
+  const form=document.createElement('form');
+  form.method='POST';form.action=endpoint;form.target=frame.name;
+  form.enctype='application/x-www-form-urlencoded';form.acceptCharset='UTF-8';
+  form.style.display='none';
+  const input=document.createElement('input');
+  input.type='hidden';input.name='m5_request';
+  input.value=JSON.stringify({requestId,action,payload:payload||{}});
+  form.appendChild(input);
+  let finished=false;
+  const cleanup=()=>{
+   window.removeEventListener('message',onMessage);
+   clearTimeout(timer);
+   try{form.remove();frame.remove();}catch(e){}
+  };
+  const finish=(err,data)=>{
+   if(finished)return;finished=true;cleanup();
+   if(err)reject(err);else resolve(data);
+  };
+  const onMessage=(event)=>{
+   // HtmlService dapat memakai iframe sandbox internal, jadi korelasikan balasan
+   // dengan requestId unik dan origin Google, bukan hanya event.source iframe luar.
+   const host=(()=>{try{return new URL(event.origin).hostname;}catch(e){return '';}})();
+   if(!(host==='script.google.com'||host.endsWith('.googleusercontent.com')))return;
+   const msg=event.data;
+   if(!msg||msg.type!=='M5_API_RESPONSE'||msg.requestId!==requestId)return;
+   if(msg.ok)finish(null,msg.data);
+   else finish(new Error(msg.error||'GAS mengembalikan kesalahan tanpa keterangan.'));
+  };
+  window.addEventListener('message',onMessage);
+  const timer=setTimeout(()=>finish(new Error('Waktu koneksi ke GAS habis. Periksa URL deployment, izin Web App, dan log eksekusi Apps Script.')),M5_API_TIMEOUT_MS);
+  document.body.appendChild(frame);
+  document.body.appendChild(form);
+  try{form.submit();}catch(e){finish(e);}
+ });
+}
+function call(fn,arg,ok,fail){
+ m5DirectGasRequest(fn,arg).then(result=>{if(typeof ok==='function')ok(result);}).catch(e=>{
+  const handler=fail||((err)=>notify(err.message||String(err)));
+  handler(e);
+ });
+}
 function notify(s){let n=document.getElementById('notice');n.textContent=s;n.style.display='block';setTimeout(()=>n.style.display='none',4500);}
 function reload(){call('getBootstrap',{role:context().role,branch:context().branch,user:'Pengguna Uji'},b=>{boot=b;document.getElementById('branch').disabled=context().role!=='CABANG';if(context().role!=='CABANG')document.getElementById('branch').disabled=false;renderDashboard();if(!document.getElementById('module').classList.contains('hidden'))renderForm();});}
 function showPage(page){
@@ -780,7 +842,7 @@ function loadDepositMonthly(){
  const period=document.getElementById('depositPeriod')?.value||depositMonthDefault();
  const branch=depositBranchFilter();
  wrap.innerHTML='<div class="deposit-no-data">Memuat riwayat setoran...</div>';
- google.script.run.withSuccessHandler(rows=>{
+ call('getDepositMonthly',{period,branch,context:context()},rows=>{
   window.depositRecords=Array.isArray(rows)?rows:[];
   const [year,month]=period.split('-').map(Number);const days=new Date(year,month,0).getDate();
   const recordMap={};window.depositRecords.forEach(r=>{recordMap[r.date]=r;});
@@ -804,10 +866,10 @@ function loadDepositMonthly(){
   if(!shown.length)html+=`<tr><td colspan="${columnCount}" class="deposit-no-data">Belum ada data setor uang pada periode ini.</td></tr>`;
   html+='</tbody></table>';
   wrap.innerHTML=html;
- }).withFailureHandler(e=>{
+ },e=>{
   wrap.innerHTML='<div class="deposit-no-data">Gagal memuat riwayat setoran. '+escapeHtml(e.message||String(e))+'</div>';
   notify('Gagal memuat riwayat setoran: '+(e.message||String(e)));
- }).getDepositMonthly({period,branch,context:context()});
+ });
 }
 function depositBlankRows(shift){return [1,2,3].map(()=>({shift:'SHIFT '+shift,time:'',amount:'',depositor:'',receiver:''}));}
 function depositDefaultSummary(payload){return DEPOSIT_SUMMARY_LABELS.map(label=>{const r=(payload?.summary||[]).find(x=>String(x.label||'').toUpperCase()===label)||{};return {label,shift1:r.shift1??0,shift2:r.shift2??0,shift3:r.shift3??0};});}
