@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{--navy:#172554;--blue:#2563eb;--bg:#f3f6fb;--line:#e5eaf2;--muted:#64748b}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial,sans-serif;color:#172033}
+    .app{display:flex;min-height:100vh}.side{width:245px;background:#101d3d;color:white;padding:22px 14px;flex-shrink:0}
+    .brand{font-size:18px;font-weight:800;padding:8px 10px 22px}.brand small{display:block;font-size:11px;color:#aab8d5;margin-top:6px;font-weight:400}
+    .nav button{display:block;width:100%;text-align:left;border:0;background:transparent;color:#cbd5e1;padding:12px;border-radius:9px;margin:3px 0;cursor:pointer}
+    .nav button.active,.nav button:hover{background:#263b69;color:white}.main{flex:1;min-width:0;padding:24px}
+    .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+    h1{font-size:23px;margin:0}h2{font-size:17px;margin:0 0 16px}.muted{color:var(--muted);font-size:12px}
+    .panel,.stat{background:white;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 14px #0f172a08}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.stat b{display:block;font-size:22px;margin-top:8px}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{margin-bottom:13px}
+    label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:#475569}
+    input,select,textarea{width:100%;border:1px solid #d8e0eb;border-radius:8px;padding:10px;background:white;font:inherit}
+    textarea{min-height:72px;resize:vertical}.btn{border:0;border-radius:8px;background:var(--blue);color:white;padding:10px 15px;font-weight:700;cursor:pointer}
+    .btn.secondary{background:#e8eefb;color:#1e40af}.actions{display:flex;gap:8px;flex-wrap:wrap}
+    .tablewrap{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:9px}
+    table{border-collapse:collapse;width:100%;min-width:650px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;white-space:nowrap}th{background:#f8fafc;position:sticky;top:0}
+    .hidden{display:none!important}.status{padding:10px;border-radius:8px;background:#eff6ff;color:#1d4ed8;margin:12px 0;display:none}
+    .tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#eff6ff;color:#1d4ed8;font-size:11px}
+    @media(max-width:760px){.app{display:block}.side{width:100%;padding:12px}.brand{padding:5px 8px 12px}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto}.main{padding:15px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}h1{font-size:19px}}
+  
+    .matrix-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px}.matrix-wrap{overflow:auto;max-height:65vh;border:1px solid #cbd5e1;border-radius:8px}.matrix{border-collapse:separate;border-spacing:0;min-width:100%;font-size:11px}.matrix th,.matrix td{border-right:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;padding:7px 8px;text-align:center;white-space:nowrap}.matrix th{background:#dce6f1;position:sticky;top:0;z-index:4;font-weight:800;font-size:12px}.matrix td:first-child,.matrix th:first-child{position:sticky;left:0;background:#edf2f8;z-index:3;font-weight:bold}.matrix th:first-child{top:0;left:0;z-index:5;background:#cfdced}.matrix input{width:82px;min-width:82px;padding:6px;text-align:right}.matrix .sumcell{font-weight:bold;background:#edf4fc}
+  
+
+    .sales-readonly th,.sales-readonly td{background:#fff;text-align:center!important;vertical-align:middle}.sales-readonly th{font-size:12px;font-weight:800;line-height:1.3;padding:10px 9px;background:#dce6f1!important;color:#17345f;min-width:72px;letter-spacing:.1px}.sales-readonly th:first-child{min-width:76px}.sales-readonly th:last-child{min-width:82px}@media(max-width:760px){.sales-readonly th{font-size:11px;padding:9px 8px;min-width:68px}}.sales-readonly td{height:34px;padding:7px 8px;font-variant-numeric:tabular-nums}.sales-readonly td:first-child,.sales-readonly th:first-child{background:#edf2f8;text-align:center!important;font-weight:800;min-width:76px}.sales-readonly td:last-child{min-width:76px}.sales-readonly .sumcell{font-weight:800;background:#edf4fc}.sales-entry{margin-top:16px;padding:16px;border:1px solid #bfcee2;border-radius:12px;background:#f8fbff}.sales-entry-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.sales-entry-head h3{margin:0 0 5px;color:#17345f}.sales-form-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sales-item-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.sales-item-grid .field{margin:0}.sales-gross{margin-top:16px;padding:12px;background:#eaf1fb;border-radius:9px}.sales-gross input{font-weight:700}.sales-master-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.sales-master-brand-select{min-width:230px;max-width:100%}.sales-master-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:390px;overflow:auto;padding:10px;border:1px solid #dbe4ef;border-radius:10px;background:#fff}.sales-master-item{display:grid;grid-template-columns:24px minmax(0,1fr) 58px;gap:7px;align-items:center}.sales-active-toggle{display:flex;align-items:center;gap:4px;font-size:10px;color:#475569;white-space:nowrap}.sales-active-toggle input{width:auto}.sales-master-item small{color:#64748b;font-weight:700}.sales-brand-map{width:100%;border-collapse:collapse;margin-top:9px}.sales-brand-map td,.sales-brand-map th{padding:9px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:12px}.sales-brand-map th{background:#eaf1fb}.sales-brand-map select{width:100%}.sales-master-panel{margin-top:14px;padding:15px;border:1px solid #cbd8e8;border-radius:12px;background:#f8fbff}.sales-master-panel h3{margin:0 0 6px;color:#17345f}.sales-brand-intro{font-size:11px;color:#64748b;margin-bottom:12px}.sales-new-items{width:100%;min-height:76px}.sales-master-card{padding:13px;border:1px solid #dbe4ef;border-radius:10px;background:#f8fafc;margin:12px 0}.sales-master-card h4{margin:0 0 10px;color:#17345f}.sales-master-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}@media(max-width:760px){.sales-form-meta,.sales-item-grid{grid-template-columns:1fr 1fr}.sales-master-items{grid-template-columns:1fr}}
+
+    .ref-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0 14px}.ref-toolbar .field{min-width:150px;flex:1}
+    .ref-table-wrap{overflow:auto;max-height:64vh;border:1px solid #cbd5e1;border-radius:8px;margin:10px 0}
+    .ref-table{border-collapse:collapse;width:100%;min-width:850px;font-size:11px}.ref-table th,.ref-table td{border:1px solid #cbd5e1;padding:6px;text-align:center;white-space:nowrap}.ref-table th{background:#dce6f1;position:sticky;top:0;z-index:2}.ref-table input,.ref-table select{min-width:75px;padding:6px;border-radius:5px}
+    .kph-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.kph-card{border:1px solid #cbd5e1;border-radius:9px;padding:12px;min-width:0}.kph-card h3{margin:0 0 8px;color:#17345f;font-size:14px}.ref-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ref-summary .field{margin:0}
+    @media(max-width:900px){.kph-grid{grid-template-columns:1fr}.ref-summary{grid-template-columns:1fr 1fr}}
+
+
+    .kph-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:14px}.kph-toolbar .field{margin:0;min-width:220px;flex:1}
+    .kph-filter-bar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:12px;margin:8px 0 12px;border:1px solid #d7e0ec;border-radius:10px;background:#f8fbff}.kph-filter-bar .field{margin:0;min-width:260px;max-width:460px;flex:1}.kph-filter-bar select{width:100%;min-height:38px}.kph-filter-caption{font-size:12px;color:#64748b;padding-bottom:9px}
+    .kph-week-card{border:1px solid #cbd5e1;border-radius:12px;background:#fff;margin:12px 0;padding:14px;overflow:hidden}
+    .kph-week-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.kph-week-head h3{margin:0 0 5px;color:#17345f}
+    .kph-week-table-wrap{overflow:auto;max-height:58vh;border:1px solid #cbd5e1;border-radius:8px}.kph-week-table{border-collapse:collapse;width:100%;min-width:1050px;font-size:11px}
+    .kph-week-table th,.kph-week-table td{border:1px solid #cbd5e1;padding:7px;text-align:center;white-space:nowrap}.kph-week-table th{background:#dce6f1;position:sticky;top:0;z-index:2}.kph-week-table td:nth-child(2){text-align:left;min-width:180px}
+    .kph-edit-table input{min-width:80px;padding:6px;border-radius:5px}.kph-edit-table .kph-menu-name{text-align:left;font-weight:700;min-width:180px}
+    .kph-entry-meta{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;margin:12px 0}
+    .kph-master{margin-top:14px;padding:14px;border:1px dashed #94a3b8;border-radius:10px;background:#f8fafc}
+    @media(max-width:760px){.kph-entry-meta{grid-template-columns:1fr 1fr}.kph-toolbar .field{min-width:100%}}
+
+    .expense-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+    .expense-summary .statbox{background:#eaf1fb;border-radius:9px;padding:12px}
+    .expense-summary .statbox b{display:block;font-size:18px;color:#17345f;margin-top:5px}
+    .expense-master-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+    .expense-master-row{display:grid;grid-template-columns:100px 1fr;gap:8px;align-items:center}
+    .expense-master-row label{margin:0}.expense-master-row input{padding:8px}
+    .expense-draft{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+    .expense-entry .field{margin:0}
+    .expense-line-list{display:flex;flex-direction:column;gap:9px;margin:12px 0}
+    .expense-line-row{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(150px,1fr) auto;gap:10px;align-items:end;padding:10px;background:#fff;border:1px solid #dbe4f0;border-radius:9px}
+    .expense-line-row label{margin-bottom:5px}
+    .expense-line-row .remove-line{background:#fee2e2;color:#991b1b;padding:9px 11px}
+    .expense-line-row .custom-name{margin-top:7px}
+    .expense-add-row{margin:4px 0 12px}
+    @media(max-width:760px){.expense-master-list{grid-template-columns:1fr}.expense-summary{grid-template-columns:1fr}.expense-line-row{grid-template-columns:1fr 1fr}.expense-line-row .line-item-name{grid-column:1/-1}.expense-line-row .remove-line{grid-column:1/-1;width:100%}}
+
+
+    .deposit-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:12px;padding:12px;border:1px solid #d7e0ec;border-radius:10px;background:#f8fbff}
+    .deposit-toolbar .field{margin:0;min-width:180px;flex:1}.deposit-toolbar .field.branch{max-width:260px}
+    .deposit-table-wrap{overflow:auto;max-height:62vh;border:1px solid #cbd5e1;border-radius:9px;margin-top:12px}
+    .deposit-table{border-collapse:collapse;width:100%;min-width:1080px;font-size:11px}.deposit-table th,.deposit-table td{border:1px solid #d4deea;padding:8px;text-align:center;white-space:nowrap}.deposit-table th{position:sticky;top:0;background:#dce6f1;color:#17345f;z-index:2;font-weight:800}.deposit-table td:first-child{font-weight:800;background:#f1f5f9}.deposit-table tfoot td{font-weight:800;background:#eaf1fb}
+    .deposit-entry{margin-top:14px;padding:16px;border:1px solid #bfcee2;border-radius:12px;background:#f8fbff}.deposit-entry-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.deposit-entry-head h3{margin:0 0 4px;color:#17345f}
+    .deposit-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.deposit-meta .field{margin:0}
+    .deposit-shift-card{border:1px solid #d5dfec;border-radius:10px;background:#fff;padding:12px;margin:12px 0}.deposit-shift-card h4{margin:0 0 8px;color:#17345f}.deposit-shift-actions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .deposit-lines{width:100%;min-width:900px;border-collapse:collapse;font-size:11px}.deposit-lines th,.deposit-lines td{border:1px solid #d4deea;padding:6px;text-align:center}.deposit-lines th{background:#e5edf7}.deposit-lines input,.deposit-lines select{min-width:82px;padding:7px;border-radius:6px}.deposit-lines .deposit-remove{padding:7px 9px;background:#fee2e2;color:#991b1b}
+    .deposit-total{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#e8f8ec;border:1px solid #9dd8ad;border-radius:9px;padding:12px;margin:12px 0}.deposit-total strong{font-size:19px;color:#166534}
+    .deposit-summary-wrap{overflow:auto;border:1px solid #cbd5e1;border-radius:9px;margin:10px 0}.deposit-summary{border-collapse:collapse;width:100%;min-width:660px;font-size:11px}.deposit-summary th,.deposit-summary td{border:1px solid #d4deea;padding:7px;text-align:center}.deposit-summary th{background:#dce6f1}.deposit-summary td:first-child{text-align:left;font-weight:800;min-width:190px}.deposit-summary input{min-width:110px;text-align:right;padding:7px}
+    .deposit-history{margin-top:14px;padding:14px;border:1px solid #bfcee2;border-radius:12px;background:#f8fbff}.deposit-history details{margin:8px 0}.deposit-no-data{padding:22px;text-align:center;color:#64748b}
+    @media(max-width:760px){.deposit-meta{grid-template-columns:1fr 1fr}.deposit-toolbar .field.branch{max-width:none;min-width:100%}.deposit-entry{padding:10px}.deposit-total strong{font-size:16px}}
+
+
+    .deposit-progress{margin:8px 0 12px;padding:10px 12px;border:1px solid #bfcee2;border-radius:8px;background:#eef5ff;color:#17345f;font-size:12px}
+    .deposit-shift-select{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin:10px 0}.deposit-shift-select .field{margin:0;min-width:210px}
+    .deposit-previous{margin:12px 0;padding:10px;border:1px solid #d5dfec;border-radius:9px;background:#fff}.deposit-previous b{display:block;margin-bottom:7px;color:#17345f}
+
+  
+/* DASHBOARD PEMBUKUAN */
+.dashboard-shell{display:flex;flex-direction:column;gap:16px}
+.dashboard-hero{position:relative;overflow:hidden;border-radius:18px;padding:22px 24px;background:linear-gradient(120deg,#101d3d 0%,#1e3a68 62%,#315a91 100%);color:#fff;box-shadow:0 14px 30px rgba(15,23,42,.14)}
+.dashboard-hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid rgba(255,255,255,.13);border-radius:50%;right:-80px;top:-155px;box-shadow:0 0 0 34px rgba(255,255,255,.035),0 0 0 70px rgba(255,255,255,.025)}
+.dashboard-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;position:relative;z-index:1;flex-wrap:wrap}
+.dashboard-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.4px;color:#bfdbfe;text-transform:uppercase;margin-bottom:8px}
+.dashboard-hero h2{font-size:23px;margin:0 0 7px;color:#fff}.dashboard-hero p{font-size:12px;color:#dbeafe;margin:0;max-width:610px;line-height:1.55}
+.dashboard-filters{display:flex;gap:9px;align-items:end;position:relative;z-index:1;flex-wrap:wrap;margin-top:18px}
+.dashboard-filter{min-width:170px}.dashboard-filter label{color:#dbeafe;font-size:10px}.dashboard-filter input,.dashboard-filter select{background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.35);min-height:38px;font-size:12px}
+.dashboard-scope{font-size:11px;color:#dbeafe;padding:10px 0 9px}
+.dashboard-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px}
+.dashboard-kpi{position:relative;overflow:hidden;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:15px 15px 14px;box-shadow:0 5px 16px rgba(15,23,42,.045);min-width:0}
+.dashboard-kpi:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kpi-color,#2563eb)}
+.dashboard-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#64748b;font-size:11px;font-weight:700}
+.dashboard-kpi-icon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:var(--kpi-soft,#eff6ff);color:var(--kpi-color,#2563eb);font-weight:800;font-size:14px;flex-shrink:0}
+.dashboard-kpi strong{display:block;font-size:21px;line-height:1.2;margin:11px 0 5px;color:#0f172a;letter-spacing:-.3px;overflow-wrap:anywhere}
+.dashboard-kpi small{display:block;color:#64748b;font-size:10px;line-height:1.45}
+.dashboard-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+.dashboard-card{background:#fff;border:1px solid #e2e8f0;border-radius:15px;padding:17px;box-shadow:0 5px 16px rgba(15,23,42,.04);min-width:0}
+.dashboard-card.full{grid-column:1/-1}
+.dashboard-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.dashboard-card-head h3{font-size:14px;margin:0 0 5px;color:#172554}.dashboard-card-head p{margin:0;font-size:10px;color:#64748b;line-height:1.45}
+.dashboard-card-tag{font-size:9px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#64748b;background:#f1f5f9;padding:6px 8px;border-radius:20px;white-space:nowrap}
+.dashboard-ranking{display:flex;flex-direction:column;gap:12px}
+.dashboard-rank-row{display:grid;grid-template-columns:22px minmax(90px,1fr) minmax(95px,auto);gap:9px;align-items:center}
+.dashboard-rank-no{width:22px;height:22px;border-radius:7px;background:#eff6ff;color:#1d4ed8;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.dashboard-rank-main{min-width:0}.dashboard-rank-label{font-size:11px;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
+.dashboard-rank-track{height:6px;background:#eef2f7;border-radius:99px;overflow:hidden}.dashboard-rank-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#60a5fa);min-width:2px}
+.dashboard-rank-value{text-align:right;font-size:11px;font-weight:800;color:#172554;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dashboard-empty{padding:18px 12px;text-align:center;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;color:#64748b;font-size:11px}
+.dashboard-oil-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.dashboard-oil-stat{padding:11px;border-radius:10px;background:#f8fafc;border:1px solid #e8edf4}.dashboard-oil-stat span{font-size:10px;color:#64748b;display:block}.dashboard-oil-stat b{display:block;font-size:19px;margin-top:4px;color:#172554}
+.dashboard-oil-list{display:flex;flex-direction:column;gap:8px}.dashboard-oil-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 10px;border:1px solid #edf1f6;border-radius:9px}
+.dashboard-oil-row strong{font-size:11px;color:#334155}.dashboard-oil-row small{display:block;color:#64748b;font-size:10px;margin-top:3px}
+.dashboard-status{border-radius:20px;padding:5px 8px;font-size:9px;font-weight:800;white-space:nowrap}.dashboard-status.danger{background:#fee2e2;color:#991b1b}.dashboard-status.warning{background:#fef3c7;color:#92400e}.dashboard-status.safe{background:#dcfce7;color:#166534}.dashboard-status.neutral{background:#e2e8f0;color:#475569}
+.dashboard-mini-table{width:100%;border-collapse:collapse;min-width:560px}.dashboard-mini-table th,.dashboard-mini-table td{padding:9px 8px;border-bottom:1px solid #edf1f6;font-size:10px;text-align:left;white-space:nowrap}.dashboard-mini-table th{background:#f8fafc;color:#64748b;font-weight:800}.dashboard-mini-table td{color:#334155}.dashboard-mini-table td.numeric{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.dashboard-table-scroll{overflow:auto;border:1px solid #edf1f6;border-radius:9px}
+.dashboard-progress{height:7px;background:#e8edf4;border-radius:20px;overflow:hidden;margin-top:9px}.dashboard-progress>span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#2563eb,#34d399)}
+.dashboard-shift-kpi{display:flex;align-items:center;gap:12px;margin-bottom:12px}.dashboard-shift-kpi strong{font-size:23px;color:#172554}.dashboard-shift-kpi span{font-size:10px;color:#64748b;line-height:1.5}
+.dashboard-footer-note{color:#94a3b8;font-size:10px;text-align:right;padding:0 2px}
+@media(max-width:1100px){.dashboard-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.dashboard-hero{padding:18px}.dashboard-hero h2{font-size:19px}.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-content-grid{grid-template-columns:1fr}.dashboard-card.full{grid-column:auto}.dashboard-filter{min-width:calc(50% - 8px);flex:1}.dashboard-oil-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboard-kpi strong{font-size:18px}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">PEMBUKUAN <small>MODUL 5 · ADM PRIANGAN 2</small></div>
+    <div class="nav" id="nav">
+      <button class="active" data-page="dashboard">▦ Dashboard</button>
+      <button data-page="PENJUALAN">▤ Laporan Penjualan</button>
+      <button data-page="EXPENSE">▧ Tracking Expense</button>
+      <button data-page="MINYAK">◉ Form Ganti Minyak</button>
+      <button data-page="KPH">☑ KPH</button>
+      <button data-page="SETOR">▣ Form Setor Uang</button>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1 id="title">Dashboard Pembukuan</h1><div class="muted">Ringkasan operasional dari lima modul Pembukuan</div></div>
+      <div class="actions">
+        <select id="role" onchange="reload()">
+          <option value="CABANG">Uji sebagai User Cabang</option><option value="SPV">Uji sebagai SPV</option>
+          <option value="PSD">Uji sebagai PSD</option><option value="ADMIN">Uji sebagai Admin</option>
+        </select>
+        <select id="branch" onchange="reload()"><option>Cabang Uji 1</option><option>Cabang Uji 2</option></select>
+      </div>
+    </div>
+    <div id="notice" class="status"></div>
+    <section id="dashboard"><div id="dashboardContent"></div></section>
+    <section id="module" class="hidden">
+      <div class="grid" id="moduleGrid">
+        <div class="panel"><h2 id="formTitle">Input Data</h2><div id="formFields"></div><div class="actions"><button class="btn" onclick="save()">Simpan Data</button><button class="btn secondary" onclick="loadRecords()">Refresh</button></div></div>
+        <div class="panel" id="moduleInfoPanel"><h2>Informasi Modul</h2><div id="moduleInfo" class="muted"></div><div id="masterArea" class="hidden" style="margin-top:16px"><h2>Pengaturan Item</h2><div class="field"><textarea id="masterItems"></textarea></div><button class="btn secondary" onclick="saveMaster()">Simpan Master Item</button></div></div>
+      </div>
+      <div class="panel" id="recordHistoryPanel" style="margin-top:14px"><h2>Riwayat Data</h2><div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></div>
+    </section>
+  </main>
+</div>
+<script>
+const titles={PENJUALAN:'Laporan Penjualan',EXPENSE:'Tracking Expense',MINYAK:'Form Ganti Minyak',KPH:'Kartu Persiapan Harian',SETOR:'Form Setor Uang'};
+const MATRIX_ITEMS={PENJUALAN:['AYAM ORI', 'CE', 'CLBK', 'HAMER', 'REGULER', 'CHESEE', 'DOUBLE BEFF', 'PREMIUM C', 'NASI', 'CHOCOMALT', 'ORANGE', 'TEH KOTAK', 'STEE', 'MINERAL', 'KENTANG', 'OMG', 'CHICKEN PATTY', 'KULIT', 'GEPREK'],EXPENSE:['Gas Elpiji 3 kg', 'Gas Elpiji 12kg', 'Alat Dapur', 'Chemical Cleaning', 'Air Galon', 'Tissue', 'Bensin', 'Alat Tulis Kantor', 'Foto Copy Kertas', 'Sayur Sawi', 'Tomat', 'Timun', 'Gelas Cup', 'Sedotan', 'Garpu Sendok Plastik', 'Cabai Merah', 'Bawang Putih', 'Es batu', 'Plastik Sampah', 'Plastik', 'Minyak Goreng', 'Garam', 'Gula', 'Hand Glove', 'Lain-lain', 'Pulsa Internet', 'Listrik', 'PDAM', 'Jasa Angkut Sampah', 'Iuran RT RW', 'Parkir', 'Amal', 'Jumat Bersih', 'Biaya Admin', 'Obat-obatan', 'Sewa Motor', 'Service Motor', 'Service Peralatan', 'APAR', 'Perlengkapan', 'Sedot WC', 'Kontrakan', 'Margarin', 'Masker', 'Bonus Pesanan']};
+let matrixMode=false;
+let boot=null,current='PENJUALAN';
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+function context(){return {role:document.getElementById('role').value,branch:document.getElementById('branch').value,user:'Pengguna Uji'};}
+function call(fn,arg,ok,fail){google.script.run.withSuccessHandler(ok).withFailureHandler(fail||((e)=>notify(e.message||String(e))))[fn](arg);}
+function notify(s){let n=document.getElementById('notice');n.textContent=s;n.style.display='block';setTimeout(()=>n.style.display='none',4500);}
+function reload(){call('getBootstrap',{role:context().role,branch:context().branch,user:'Pengguna Uji'},b=>{boot=b;document.getElementById('branch').disabled=context().role!=='CABANG';if(context().role!=='CABANG')document.getElementById('branch').disabled=false;renderDashboard();if(!document.getElementById('module').classList.contains('hidden'))renderForm();});}
+function showPage(page){
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+ const dash=page==='dashboard';document.getElementById('dashboard').classList.toggle('hidden',!dash);document.getElementById('module').classList.toggle('hidden',dash);
+ if(dash){document.getElementById('title').textContent='Dashboard Pembukuan';renderDashboard();}else{current=page;document.getElementById('title').textContent=titles[page];renderForm();loadRecords();}
+}
+function field(label,name,type='text',opts=null,placeholder=''){
+ let s=`<div class="field"><label>${label}</label>`;
+ if(type==='select')s+=`<select id="f_${name}">${(opts||[]).map(x=>`<option value="${x}">${x}</option>`).join('')}</select>`;
+ else if(type==='textarea')s+=`<textarea id="f_${name}" placeholder="${placeholder}"></textarea>`;
+ else s+=`<input id="f_${name}" type="${type}" placeholder="${placeholder}" ${type==='number'?'min="0"':''}>`;
+ return s+'</div>';
+}
+function branchField(){return context().role==='CABANG'?'':field('Cabang','branch','select',boot.branches);}
+function renderForm(){
+ if(!boot)return;
+ const globalActions=document.querySelector('#formFields')?.parentElement?.querySelector('.actions');
+ if(globalActions)globalActions.classList.remove('hidden');
+ matrixMode=['PENJUALAN','EXPENSE'].includes(current);
+ if(['MINYAK','KPH','SETOR'].includes(current)){renderReferenceModule();return;}
+ if(matrixMode){
+  const now=new Date(),period=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  document.getElementById('formTitle').textContent=titles[current]+' — FORMAT BULANAN';
+  if(current==='PENJUALAN'){
+   const manageSalesBtn=context().role==='ADMIN'?`<button class="btn secondary" onclick="openSalesMaster()">KELOLA ITEM BRAND</button>`:'';
+   document.getElementById('formFields').innerHTML=`<div class="matrix-toolbar"><div class="field"><label>Nama Resto / Cabang</label><input id="matrixResto" value="${context().branch}" ${context().role==='CABANG'?'readonly':''}></div><div class="field"><label>Periode</label><input id="matrixPeriod" type="month" value="${period}"></div><button class="btn secondary" onclick="loadMonthlyMatrix()">Muat Data</button><button class="btn" onclick="openSalesEntry()">+ DATA BARU</button>${manageSalesBtn}<button class="btn secondary" onclick="toggleSalesHistory()">RIWAYAT REVISI</button></div><div class="muted" id="matrixHint">Item penjualan menyesuaikan brand cabang. Pengelolaan item dan mapping brand cabang hanya tersedia untuk Admin.</div><div class="matrix-wrap" id="salesTableWrap"><table class="matrix sales-readonly" id="matrixTable"></table></div><div id="salesHistory" class="sales-entry hidden"></div><div id="salesEntry" class="sales-entry hidden"></div><div id="salesMaster" class="sales-entry hidden"></div>`;
+   document.getElementById('moduleInfo').textContent='Rekap bulanan mengikuti brand cabang: LAZATTO, LAZATTO EXTRA, atau NGEUMI. Admin dapat mengatur daftar item per brand dan mapping cabang.';
+  } else {
+   const manageBtn=['ADMIN','PSD'].includes(context().role)
+    ? `<button class="btn secondary" onclick="openExpenseMaster()">KELOLA ITEM</button>` : '';
+   document.getElementById('formFields').innerHTML=`<div class="matrix-toolbar"><div class="field"><label>Nama Resto / Cabang</label><input id="matrixResto" value="${context().branch}" ${context().role==='CABANG'?'readonly':''}></div><div class="field"><label>Periode</label><input id="matrixPeriod" type="month" value="${period}"></div><button class="btn secondary" onclick="loadMonthlyMatrix()">Muat Data</button><button class="btn" onclick="openExpenseEntry()">+ DATA BARU</button>${manageBtn}<button class="btn secondary" onclick="toggleExpenseHistory()">RIWAYAT REVISI</button></div><div class="muted" id="matrixHint">Rekap hanya untuk melihat data. Input dilakukan melalui DATA BARU. Master kategori dapat dikelola Admin/PSD.</div><div class="matrix-wrap" id="expenseTableWrap"><table class="matrix sales-readonly" id="matrixTable"></table></div><div id="expenseEntry" class="sales-entry expense-entry hidden"></div><div id="expenseMaster" class="sales-entry hidden"></div><div id="expenseHistory" class="sales-entry hidden"></div>`;
+   document.getElementById('moduleInfo').textContent='Mengikuti TRACKING EXPANSE asli: tanggal 1–31, kategori pengeluaran dinamis, TOTAL otomatis, OMSET BERSIH manual, dan PERCENTAGE otomatis (TOTAL ÷ OMSET BERSIH).';
+  }
+  document.getElementById('masterArea').classList.add('hidden');
+  const actionBar=document.querySelector('#formFields').parentElement.querySelector('.actions');
+  if(actionBar)actionBar.classList.toggle('hidden',true);
+  loadMonthlyMatrix(); return;
+ }
+ let f=field('Tanggal','date','date');
+ if(current==='MINYAK')f+=branchField()+field('Nilai Pengukuran','value','number')+field('Tindakan','action','select',['Pemeriksaan','Order Minyak','Ganti Minyak'])+field('Catatan','notes','textarea');
+ if(current==='KPH')f+=branchField()+field('Minggu ke-','week','text',null,'Contoh: 1 / 2 / 3 / 4')+field('Item Checklist','item','select',boot.kphItems)+field('Status','status','select',['Selesai','Belum','Tidak Berlaku'])+field('Catatan','notes','textarea');
+ if(current==='SETOR')f+=branchField()+field('Nominal Setor (Rp)','amount','number')+field('Metode','method','select',['Cash','Transfer','QRIS'])+field('Nomor Referensi (opsional)','reference')+field('Catatan','notes','textarea');
+ document.getElementById('formFields').innerHTML=f;document.getElementById('f_date').value=new Date().toLocaleDateString('en-CA');document.getElementById('formTitle').textContent='Input '+titles[current];
+ const infos={MINYAK:'Aturan ambang mengikuti pengaturan modul minyak.',KPH:'Checklist per item.',SETOR:'Catat setoran uang cabang.'};document.getElementById('moduleInfo').textContent=infos[current]||'';
+ document.getElementById('masterArea').classList.add('hidden');
+}
+
+function loadMonthlyMatrix(){
+ if(!matrixMode)return;
+ const period=document.getElementById('matrixPeriod')?.value;
+ if(!period)return notify('Pilih periode laporan terlebih dahulu.');
+ const branch=document.getElementById('matrixResto')?.value?.trim()||context().branch;
+ call('getMonthlyGrid',{module:current,period,branch,context:context()},r=>{
+  if(!r||!Array.isArray(r.records))return notify('Respons data bulanan tidak sesuai. Periksa fungsi getMonthlyGrid pada GAS.');
+  drawMonthlyMatrix(r);
+ });
+}
+function escapeHtml(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function drawMonthlyMatrix(r){
+ const items=Array.isArray(r.items)?r.items:(MATRIX_ITEMS[current]||[]);
+ const days=Number(r.days)||new Date(Number(r.period.slice(0,4)),Number(r.period.slice(5,7)),0).getDate();
+ const records=Array.isArray(r.records)?r.records:[];
+ const map={};
+ records.forEach(x=>{
+  const day=Number(x.day);
+  if(!Number.isInteger(day)||day<1||day>days)return;
+  const item=String(x.item==null?'':x.item).trim();
+  const itemKey=item.toUpperCase();
+  if(!map[day])map[day]={values:{},hasData:true};
+  else map[day].hasData=true;
+  if(itemKey==='__OMSET_KOTOR__')map[day].omsetKotor=Number(x.value||0);
+  else if(itemKey==='__OMSET_BERSIH__')map[day].omsetBersih=Number(x.omsetBersih||x.value||0);
+  else if(current==='EXPENSE'){
+   const itemId=String(x.itemId||'');
+   const mapKey=itemId||item;
+   map[day].values[mapKey]=Number(x.value||0);
+  } else {
+   const itemId=String(x.itemId||'');
+   const canonical=itemId||items.find(it=>String(it).trim().toUpperCase()===itemKey);
+   if(canonical)map[day].values[canonical]=Number(x.value||0);
+  }
+ });
+ if(current==='PENJUALAN'){
+  const itemDefs=Array.isArray(r.itemDefs)?r.itemDefs:items.map((name,i)=>({id:'LEGACY:'+i,name,active:true}));
+  window.salesItemDefs=itemDefs.filter(it=>it.active!==false && !it.legacy && !it.historicalOnly);
+  window.salesBrandName=r.brand||'LAZATTO';
+  window.salesMonthMap=map;
+  let h='<thead><tr><th>TANGGAL</th>'+itemDefs.map(x=>`<th>${escapeHtml(x.name)}</th>`).join('')+'<th>OMSET KOTOR</th><th>AKSI</th></tr></thead><tbody>';
+  for(let d=1;d<=days;d++){
+   const o=map[d]||{values:{},hasData:false};
+   const hasData=!!o.hasData;
+   h+=`<tr><td>${d}</td>`+
+    itemDefs.map(it=>`<td>${hasData?Number(o.values[it.id]??0).toLocaleString('id-ID'):'–'}</td>`).join('')+
+    `<td class="sumcell">${hasData?rupiah(o.omsetKotor??0):'–'}</td>`+
+    `<td>${hasData?`<button class="btn secondary" onclick="openSalesEntry(${d},true)">EDIT</button>`:'–'}</td></tr>`;
+  }
+  h+='</tbody>';
+  document.getElementById('matrixTable').innerHTML=h;
+  document.getElementById('matrixHint').textContent=
+   `Brand: ${window.salesBrandName} · ${itemDefs.filter(x=>x.active!==false&&!x.legacy).length} item aktif · Mode lihat saja · ${records.length} baris detail terbaca untuk ${r.branch||context().branch}, periode ${r.period}.`;
+  return;
+ }
+
+ if(current==='EXPENSE'){
+  const itemDefs=Array.isArray(r.itemDefs)?r.itemDefs:items.map((name,i)=>({id:'LEGACY:'+name,name}));
+  window.expenseItemDefs=itemDefs;
+  window.expenseMonthMap=map;
+  let h='<thead><tr><th>TANGGAL</th>'+itemDefs.map(it=>`<th>${escapeHtml(it.name)}</th>`).join('')+'<th>TOTAL</th><th>OMSET BERSIH</th><th>PERCENTAGE</th><th>AKSI</th></tr></thead><tbody>';
+  for(let d=1;d<=days;d++){
+   const o=map[d]||{values:{},hasData:false};
+   const hasData=!!o.hasData;
+   const total=itemDefs.reduce((sum,it)=>sum+Number(o.values[it.id]??0),0);
+   const omset=Number(o.omsetBersih||0);
+   const pct=omset>0?(total/omset*100).toFixed(2)+'%':'–';
+   h+=`<tr><td>${d}</td>`+
+    itemDefs.map(it=>`<td>${hasData?Number(o.values[it.id]??0).toLocaleString('id-ID'):'–'}</td>`).join('')+
+    `<td class="sumcell">${hasData?rupiah(total):'–'}</td>`+
+    `<td class="sumcell">${hasData?rupiah(omset):'–'}</td>`+
+    `<td class="sumcell">${hasData?pct:'–'}</td>`+
+    `<td>${hasData?`<button class="btn secondary" onclick="openExpenseEntry(${d},true)">EDIT</button>`:'–'}</td></tr>`;
+  }
+  h+='</tbody>';
+  document.getElementById('matrixTable').innerHTML=h;
+  document.getElementById('matrixHint').textContent=
+   `Mode lihat saja · ${itemDefs.length} kategori aktif · ${records.length} baris data dibaca untuk ${r.branch||context().branch}, periode ${r.period}.`;
+ }
+}
+
+function openSalesEntry(day=null,isEdit=false){
+ const period=document.getElementById('matrixPeriod').value,wrap=document.getElementById('salesEntry'),tableWrap=document.getElementById('salesTableWrap'),hint=document.getElementById('matrixHint'),history=document.getElementById('salesHistory'),master=document.getElementById('salesMaster');
+ const days=new Date(Number(period.slice(0,4)),Number(period.slice(5,7)),0).getDate(),existing=isEdit?window.salesMonthMap?.[day]:null;
+ const itemDefs=window.salesItemDefs||[];
+ if(!itemDefs.length)return notify('Belum ada item aktif untuk brand cabang ini. Hubungi Admin untuk mengatur master item.');
+ let fields=`<div class="sales-entry-head"><div><h3>${isEdit?'EDIT DATA PENJUALAN':'FORM DATA PENJUALAN'}</h3><div class="muted">Brand: <b>${escapeHtml(window.salesBrandName||'LAZATTO')}</b> · ${isEdit?'Perubahan akan dicatat pada riwayat revisi.':'Satu form untuk satu tanggal dan seluruh item aktif sesuai brand.'}</div></div><button class="btn secondary" onclick="closeSalesEntry()">Tutup</button></div><div class="sales-form-meta"><div class="field"><label>Nama Resto / Cabang</label><input id="salesBranch" value="${escapeHtml(document.getElementById('matrixResto')?.value||context().branch)}" ${context().role==='CABANG'?'readonly':''}></div><div class="field"><label>Tanggal Penjualan</label><input id="salesDay" type="number" min="1" max="${days}" value="${day||''}" ${isEdit?'readonly':''} placeholder="1–${days}"></div></div><div class="muted" style="margin:10px 0">Jika tidak ada penjualan, isi 0. Semua item aktif boleh 0 dan data tetap dapat disimpan.</div><div class="sales-item-grid">`;
+ itemDefs.forEach((it,i)=>{const val=existing?.values?.[it.id]??0;fields+=`<div class="field"><label>${escapeHtml(it.name)}</label><input type="number" min="0" step="1" id="salesItem_${i}" data-sales-item-id="${escapeHtml(it.id)}" value="${val}" placeholder="Isi 0 jika tidak ada penjualan"></div>`;});
+ fields+=`</div><div class="field sales-gross"><label>OMSET KOTOR (Rp) — INPUT MANUAL</label><input id="salesGross" type="number" min="0" step="1" value="${existing?.omsetKotor??''}" placeholder="Isi 0 jika tidak ada omset"><div class="muted">Omset kotor boleh 0. Jika seluruh item tidak terjual, masukkan 0 pada omset kotor.</div></div><div class="actions"><button class="btn" onclick="saveSalesEntry()">${isEdit?'SIMPAN REVISI':'SIMPAN DATA'}</button><button class="btn secondary" onclick="closeSalesEntry()">BATAL</button></div>`;
+ wrap.innerHTML=fields;wrap.dataset.editMode=isEdit?'1':'0';wrap.classList.remove('hidden');tableWrap.classList.add('hidden');hint.classList.add('hidden');history.classList.add('hidden');master?.classList.add('hidden');wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeSalesEntry(){document.getElementById('salesEntry')?.classList.add('hidden');document.getElementById('salesTableWrap')?.classList.remove('hidden');document.getElementById('matrixHint')?.classList.remove('hidden');}
+function saveSalesEntry(){
+ const period=document.getElementById('matrixPeriod').value,day=Number(document.getElementById('salesDay').value),branch=document.getElementById('salesBranch').value.trim(),gross=document.getElementById('salesGross').value;
+ const maxDay=new Date(Number(period.slice(0,4)),Number(period.slice(5,7)),0).getDate();
+ if(!branch)return notify('Nama resto/cabang wajib diisi.');
+ if(!Number.isInteger(day)||day<1||day>maxDay)return notify('Tanggal harus antara 1 sampai '+maxDay+'.');
+ if(gross===''||!Number.isFinite(Number(gross))||Number(gross)<0)return notify('Omset kotor wajib diisi dengan angka 0 atau lebih.');
+ const values={};
+ const itemDefs=window.salesItemDefs||[];
+ for(let i=0;i<itemDefs.length;i++){
+  const it=itemDefs[i],el=document.getElementById('salesItem_'+i),raw=el?.value??'';const n=raw===''?0:Number(raw);
+  if(!Number.isFinite(n)||n<0)return notify('Jumlah '+it.name+' harus berupa angka 0 atau lebih.');
+  values[it.id]=n;
+ }
+ const editing=document.getElementById('salesEntry').dataset.editMode==='1',existing=window.salesMonthMap?.[day];
+ if(!editing&&existing)return notify('Data tanggal '+day+' sudah ada. Gunakan tombol EDIT pada baris tanggal tersebut.');
+ if(editing&&!confirm('Simpan revisi data penjualan tanggal '+day+'? Perubahan akan masuk riwayat revisi.'))return;
+ call('saveSalesDaily',{period,day,branch,values,omsetKotor:Number(gross),context:context()},r=>{notify(r.message);closeSalesEntry();loadMonthlyMatrix();});
+}
+
+function openSalesMaster(){
+ if(context().role!=='ADMIN')return notify('Hanya Admin yang dapat mengelola item Laporan Penjualan.');
+ const panel=document.getElementById('salesMaster');
+ panel.innerHTML='<h3>MASTER ITEM PENJUALAN</h3><p class="muted">Memuat daftar brand, item, dan mapping cabang...</p>';
+ panel.classList.remove('hidden');
+ document.getElementById('salesTableWrap').classList.add('hidden');
+ document.getElementById('salesEntry').classList.add('hidden');
+ document.getElementById('salesHistory').classList.add('hidden');
+ document.getElementById('matrixHint').classList.add('hidden');
+ call('getSalesMaster',{context:context()},data=>{window.salesMasterData=data;window.salesMasterDraftNew={};renderSalesMasterEditor();});
+}
+function renderSalesMasterEditor(){
+ const data=window.salesMasterData;if(!data)return;
+ const panel=document.getElementById('salesMaster');
+ const brands=data.brands||[];
+ const selected=document.getElementById('salesMasterBrand')?.value||window.salesMasterCurrentBrand||brands[0]||'LAZATTO';
+ window.salesMasterCurrentBrand=selected;
+ let html=`<div class="sales-entry-head"><div><h3>KELOLA ITEM LAPORAN PENJUALAN</h3><div class="muted">Admin dapat mengatur produk per brand. Perubahan nama tidak menghapus catatan penjualan lama.</div></div><button class="btn secondary" onclick="closeSalesMaster()">Tutup</button></div>`;
+ html+=`<div class="sales-master-toolbar"><div class="field sales-master-brand-select"><label>Pilih Brand untuk edit item</label><select id="salesMasterBrand" onchange="switchSalesMasterBrand()">${brands.map(b=>`<option value="${escapeHtml(b)}" ${b===selected?'selected':''}>${escapeHtml(b)}</option>`).join('')}</select></div><div class="muted">Pilih satu brand, ubah itemnya, lalu simpan. Ulangi untuk brand lain.</div></div>`;
+ const items=(data.itemsByBrand?.[selected]||[]);
+ html+=`<div class="sales-master-panel"><h3>ITEM BRAND ${escapeHtml(selected)}</h3><div class="sales-brand-intro">Ubah nama item yang ada atau tambahkan item baru. Item tidak dihapus permanen agar data historis tetap aman.</div><div class="sales-master-items">`;
+ if(!items.length)html+=`<div class="muted">Belum ada item untuk brand ini. Tambahkan daftar item di bawah.</div>`;
+ items.forEach((it,i)=>{html+=`<div class="sales-master-item"><small>${i+1}.</small><input type="text" data-sales-id="${escapeHtml(it.id)}" value="${escapeHtml(it.name)}" aria-label="Nama item ${i+1}"><label class="sales-active-toggle"><input type="checkbox" data-sales-active="${escapeHtml(it.id)}" ${it.active!==false?'checked':''}>Aktif</label></div>`;});
+ html+=`</div><div class="field" style="margin-top:12px"><label>Tambah item baru (satu nama per baris)</label><textarea id="salesNewItems" class="sales-new-items" placeholder="Contoh:\nPaket Hemat\nMenu Baru"></textarea></div><div class="sales-master-actions"><button class="btn" onclick="saveSalesMasterCurrent()">SIMPAN ITEM ${escapeHtml(selected)}</button><button class="btn secondary" onclick="closeSalesMaster()">TUTUP</button></div></div>`;
+ html+=`<div class="sales-master-panel"><h3>MAPPING CABANG KE BRAND</h3><div class="sales-brand-intro">Tentukan brand untuk setiap cabang. Cabang yang belum dipetakan sementara memakai LAZATTO; Admin perlu memeriksa dan menyimpan mapping sebelum operasional brand lain.</div><div class="tablewrap"><table class="sales-brand-map"><thead><tr><th>RESTO / CABANG</th><th>BRAND</th></tr></thead><tbody>`;
+ (data.branches||[]).forEach((branch,i)=>{const b=(data.branchBrands||{})[branch]||'LAZATTO';html+=`<tr><td>${escapeHtml(branch)}</td><td><select data-sales-branch="${escapeHtml(branch)}">${brands.map(x=>`<option value="${escapeHtml(x)}" ${x===b?'selected':''}>${escapeHtml(x)}</option>`).join('')}</select></td></tr>`;});
+ html+=`</tbody></table></div><div class="sales-master-actions"><button class="btn" onclick="saveSalesBranchMappings()">SIMPAN MAPPING CABANG</button></div></div>`;
+ panel.innerHTML=html;
+}
+function switchSalesMasterBrand(){
+ const data=window.salesMasterData;if(!data)return;
+ const oldBrand=window.salesMasterCurrentBrand;
+ if(oldBrand)collectSalesMasterCurrentDraft(oldBrand);
+ const next=document.getElementById('salesMasterBrand').value;
+ window.salesMasterCurrentBrand=next;
+ renderSalesMasterEditor();
+}
+function collectSalesMasterCurrentDraft(brand){
+ const data=window.salesMasterData;if(!data)return;
+ const els=Array.from(document.querySelectorAll('#salesMaster [data-sales-id]'));
+ const existing=data.itemsByBrand?.[brand]||[];
+ els.forEach(el=>{const it=existing.find(x=>x.id===el.dataset.salesId);if(it){it.name=el.value.trim();const active=document.querySelector(`#salesMaster [data-sales-active=\"${CSS.escape(el.dataset.salesId)}\"]`);if(active)it.active=active.checked;}});
+ const add=document.getElementById('salesNewItems');
+ window.salesMasterDraftNew=window.salesMasterDraftNew||{};
+ if(add)window.salesMasterDraftNew[brand]=add.value;
+ Array.from(document.querySelectorAll('#salesMaster [data-sales-branch]')).forEach(el=>{data.branchBrands[el.dataset.salesBranch]=el.value;});
+}
+function saveSalesMasterCurrent(){
+ const brand=document.getElementById('salesMasterBrand').value;
+ collectSalesMasterCurrentDraft(brand);
+ const data=window.salesMasterData;
+ const updates=(data.itemsByBrand?.[brand]||[]).map(it=>({id:it.id,name:it.name,active:it.active!==false}));
+ const raw=(window.salesMasterDraftNew||{})[brand]||'';
+ const newItems=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ if(updates.some(x=>!x.name))return notify('Nama item tidak boleh kosong.');
+ if(!confirm('Simpan perubahan item brand '+brand+'?'))return;
+ call('saveSalesMaster',{context:context(),brand,updates,newItems,branchMappings:[]},r=>{
+  notify(r.message);
+  call('getSalesMaster',{context:context()},fresh=>{window.salesMasterData=fresh;window.salesMasterDraftNew={};window.salesMasterCurrentBrand=brand;renderSalesMasterEditor();});
+  loadMonthlyMatrix();
+ });
+}
+function saveSalesBranchMappings(){
+ const data=window.salesMasterData;if(!data)return;
+ Array.from(document.querySelectorAll('#salesMaster [data-sales-branch]')).forEach(el=>{data.branchBrands[el.dataset.salesBranch]=el.value;});
+ const branchMappings=(data.branches||[]).map(branch=>({branch,brand:data.branchBrands[branch]||'LAZATTO'}));
+ const brand=document.getElementById('salesMasterBrand')?.value||'LAZATTO';
+ const updates=(data.itemsByBrand?.[brand]||[]).map(it=>({id:it.id,name:it.name,active:it.active!==false}));
+ call('saveSalesMaster',{context:context(),brand,updates,newItems:[],branchMappings},r=>{
+  notify(r.message);
+  call('getSalesMaster',{context:context()},fresh=>{window.salesMasterData=fresh;window.salesMasterCurrentBrand=brand;renderSalesMasterEditor();loadMonthlyMatrix();});
+ });
+}
+function closeSalesMaster(){
+ document.getElementById('salesMaster')?.classList.add('hidden');
+ document.getElementById('salesTableWrap')?.classList.remove('hidden');
+ document.getElementById('matrixHint')?.classList.remove('hidden');
+}
+
+function toggleSalesHistory(){const panel=document.getElementById('salesHistory');if(!panel.classList.contains('hidden')){panel.classList.add('hidden');return;}const period=document.getElementById('matrixPeriod').value;panel.innerHTML='<h3>RIWAYAT REVISI PENJUALAN</h3><p class="muted">Memuat riwayat...</p>';panel.classList.remove('hidden');call('getSalesRevisionHistory',{period,branch:context().branch,context:context()},rows=>{if(!rows.length){panel.innerHTML='<h3>RIWAYAT REVISI PENJUALAN</h3><p class="muted">Belum ada revisi untuk periode ini.</p>';return;}panel.innerHTML='<h3>RIWAYAT REVISI PENJUALAN</h3>'+rows.map(r=>`<div style="border-top:1px solid #dbe3ef;padding:10px 0"><b>Tanggal ${r.day}</b> · ${r.timestamp}<br><span class="muted">Oleh: ${r.user}</span><details><summary>Lihat nilai sebelum dan sesudah</summary><pre style="white-space:pre-wrap;font-size:11px">SEBELUM\n${JSON.stringify(r.oldData,null,2)}\nSESUDAH\n${JSON.stringify(r.newData,null,2)}</pre></details></div>`).join('');});}
+
+function openExpenseEntry(day=null,isEdit=false){
+ const period=document.getElementById('matrixPeriod').value;
+ const wrap=document.getElementById('expenseEntry');
+ const tableWrap=document.getElementById('expenseTableWrap');
+ const hint=document.getElementById('matrixHint');
+ const history=document.getElementById('expenseHistory');
+ const master=document.getElementById('expenseMaster');
+ const days=new Date(Number(period.slice(0,4)),Number(period.slice(5,7)),0).getDate();
+ const items=window.expenseItemDefs||[];
+ const existing=isEdit?window.expenseMonthMap?.[day]:null;
+ let fields=`<div class="sales-entry-head"><div><h3>${isEdit?'EDIT TRACKING EXPANSE':'DATA BARU TRACKING EXPANSE'}</h3><div class="muted">${isEdit?'Item dengan nominal sebelumnya dimuat kembali; revisi dicatat untuk audit.':'Tambahkan hanya item yang benar-benar dibeli pada tanggal ini.'}</div></div><button class="btn secondary" onclick="closeExpenseEntry()">Tutup</button></div>
+ <div class="sales-form-meta"><div class="field"><label>Nama Resto / Cabang</label><input id="expenseBranch" value="${escapeHtml(document.getElementById('matrixResto')?.value||context().branch)}" ${context().role==='CABANG'?'readonly':''}></div><div class="field"><label>Tanggal</label><input id="expenseDay" type="number" min="1" max="${days}" value="${day||''}" ${isEdit?'readonly':''} placeholder="1–${days}"></div></div>
+ <div class="muted" style="margin:12px 0 8px">Pilih kategori yang ada dan isi nominalnya. Kategori yang tidak dibeli tidak perlu diisi. Untuk pembelian di luar daftar, pilih <b>Item Baru</b>; nama item akan ditambahkan ke daftar agar bisa digunakan kembali.</div>
+ <div id="expenseLineItems" class="expense-line-list"></div>
+ <div class="expense-add-row"><button type="button" class="btn secondary" onclick="addExpenseEntryRow()">+ TAMBAH ITEM</button></div>
+ <div class="field sales-gross"><label>OMSET BERSIH (Rp) — INPUT MANUAL</label><input id="expenseNetSales" type="number" min="0" step="1" value="${existing?.omsetBersih??''}" oninput="updateExpenseEntryTotals()" placeholder="Masukkan omset bersih"></div>
+ <div class="expense-summary"><div class="statbox"><span class="muted">TOTAL EXPANSE</span><b id="expenseEntryTotal">Rp0</b></div><div class="statbox"><span class="muted">OMSET BERSIH</span><b id="expenseEntryNet">Rp0</b></div><div class="statbox"><span class="muted">PERCENTAGE</span><b id="expenseEntryPercent">–</b></div></div>
+ <div class="actions" style="margin-top:14px"><button class="btn" onclick="saveExpenseEntry()">${isEdit?'SIMPAN REVISI':'SIMPAN DATA'}</button><button class="btn secondary" onclick="closeExpenseEntry()">BATAL</button></div>`;
+ wrap.innerHTML=fields;
+ wrap.dataset.editMode=isEdit?'1':'0';
+ window.expenseEntryLineCounter=0;
+ const prefilled=items.filter(it=>Number(existing?.values?.[it.id]||0)>0);
+ if(prefilled.length){prefilled.forEach(it=>addExpenseEntryRow(it.id,existing.values[it.id]));}
+ else {addExpenseEntryRow();}
+ wrap.classList.remove('hidden');tableWrap.classList.add('hidden');hint.classList.add('hidden');history.classList.add('hidden');master.classList.add('hidden');
+ updateExpenseEntryTotals();
+ wrap.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function expenseEntryRowMarkup(rowId,selectedId='',amount='',customName=''){
+ const items=window.expenseItemDefs||[];
+ const opts=['<option value="">-- Pilih item --</option>'];
+ items.forEach(it=>opts.push(`<option value="${escapeHtml(it.id)}" ${it.id===selectedId?'selected':''}>${escapeHtml(it.name)}</option>`));
+ opts.push(`<option value="__NEW__" ${selectedId==='__NEW__'?'selected':''}>＋ Item Baru (di luar daftar)</option>`);
+ const isNew=selectedId==='__NEW__';
+ return `<div class="expense-line-row" id="expenseLine_${rowId}">
+  <div class="line-item-name"><label>Nama Item</label><select id="expenseSelect_${rowId}" onchange="onExpenseItemChange(${rowId})">${opts.join('')}</select><input class="custom-name ${isNew?'':'hidden'}" id="expenseCustomName_${rowId}" value="${escapeHtml(customName)}" placeholder="Ketik nama item baru"></div>
+  <div><label>Nominal (Rp)</label><input id="expenseAmount_${rowId}" class="expense-entry-amount" type="number" min="0" step="1" value="${escapeHtml(amount)}" placeholder="0" oninput="updateExpenseEntryTotals()"></div>
+  <button type="button" class="btn remove-line" onclick="removeExpenseEntryRow(${rowId})">Hapus</button>
+ </div>`;
+}
+function addExpenseEntryRow(selectedId='',amount='',customName=''){
+ const box=document.getElementById('expenseLineItems');
+ if(!box)return;
+ const rowId=++window.expenseEntryLineCounter;
+ box.insertAdjacentHTML('beforeend',expenseEntryRowMarkup(rowId,selectedId,amount,customName));
+ updateExpenseEntryTotals();
+}
+function onExpenseItemChange(rowId){
+ const selected=document.getElementById('expenseSelect_'+rowId)?.value;
+ const nameInput=document.getElementById('expenseCustomName_'+rowId);
+ if(!nameInput)return;
+ nameInput.classList.toggle('hidden',selected!=='__NEW__');
+ if(selected!=='__NEW__')nameInput.value='';
+}
+function removeExpenseEntryRow(rowId){
+ document.getElementById('expenseLine_'+rowId)?.remove();
+ if(!document.querySelector('#expenseLineItems .expense-line-row'))addExpenseEntryRow();
+ updateExpenseEntryTotals();
+}
+function closeExpenseEntry(){
+ document.getElementById('expenseEntry')?.classList.add('hidden');
+ document.getElementById('expenseTableWrap')?.classList.remove('hidden');
+ document.getElementById('matrixHint')?.classList.remove('hidden');
+}
+function updateExpenseEntryTotals(){
+ const total=Array.from(document.querySelectorAll('#expenseEntry .expense-entry-amount')).reduce((sum,x)=>sum+Number(x.value||0),0);
+ const net=Number(document.getElementById('expenseNetSales')?.value||0);
+ const pct=net>0?(total/net*100).toFixed(2)+'%':'–';
+ if(document.getElementById('expenseEntryTotal'))document.getElementById('expenseEntryTotal').textContent=rupiah(total);
+ if(document.getElementById('expenseEntryNet'))document.getElementById('expenseEntryNet').textContent=rupiah(net);
+ if(document.getElementById('expenseEntryPercent'))document.getElementById('expenseEntryPercent').textContent=pct;
+}
+function saveExpenseEntry(){
+ const period=document.getElementById('matrixPeriod').value;
+ const day=Number(document.getElementById('expenseDay').value);
+ const branch=document.getElementById('expenseBranch').value.trim();
+ const netRaw=document.getElementById('expenseNetSales').value;
+ const maxDay=new Date(Number(period.slice(0,4)),Number(period.slice(5,7)),0).getDate();
+ if(!branch)return notify('Nama resto/cabang wajib diisi.');
+ if(!Number.isInteger(day)||day<1||day>maxDay)return notify('Tanggal harus antara 1 sampai '+maxDay+'.');
+ if(netRaw===''||!Number.isFinite(Number(netRaw))||Number(netRaw)<0)return notify('Omset bersih wajib diisi dengan angka 0 atau lebih.');
+ const values={},newItems=[],used=new Set(),knownNames=new Set((window.expenseItemDefs||[]).map(it=>String(it.name).trim().toLocaleUpperCase('id-ID')));
+ for(const row of document.querySelectorAll('#expenseLineItems .expense-line-row')){
+  const rowId=row.id.replace('expenseLine_','');
+  const selected=document.getElementById('expenseSelect_'+rowId)?.value||'';
+  const raw=document.getElementById('expenseAmount_'+rowId)?.value??'';
+  const n=raw===''?0:Number(raw);
+  if(!Number.isFinite(n)||n<0)return notify('Nominal pengeluaran harus berupa angka 0 atau lebih.');
+  if(!selected){if(raw!==''&&n>0)return notify('Pilih nama item untuk nominal yang diisi.');continue;}
+  if(selected==='__NEW__'){
+   const name=(document.getElementById('expenseCustomName_'+rowId)?.value||'').trim().replace(/\s+/g,' ');
+   if(!name)return notify('Nama item baru wajib diisi.');
+   const key=name.toLocaleUpperCase('id-ID');
+   if(knownNames.has(key))return notify('Item "'+name+'" sudah ada di daftar. Silakan pilih item tersebut.');
+   if(used.has('NEW:'+key))return notify('Item baru yang sama hanya boleh ditambahkan satu kali.');
+   used.add('NEW:'+key);newItems.push({name,amount:n});
+  }else{
+   if(used.has(selected))return notify('Item yang sama dipilih lebih dari satu kali. Gabungkan nominalnya dalam satu baris.');
+   used.add(selected);values[selected]=n;
+  }
+ }
+ const editing=document.getElementById('expenseEntry').dataset.editMode==='1';
+ const existing=window.expenseMonthMap?.[day];
+ if(!editing&&existing)return notify('Data tanggal '+day+' sudah ada. Gunakan tombol EDIT pada baris tanggal tersebut.');
+ if(editing&&!confirm('Simpan revisi Tracking Expanse tanggal '+day+'? Perubahan akan dicatat di riwayat revisi.'))return;
+ call('saveExpenseDaily',{period,day,branch,values,newItems,omsetBersih:Number(netRaw),context:context()},r=>{
+  notify(r.message);
+  closeExpenseEntry();
+  loadMonthlyMatrix();
+ });
+}
+function toggleExpenseHistory(){
+ const panel=document.getElementById('expenseHistory');
+ if(!panel.classList.contains('hidden')){
+  panel.classList.add('hidden');
+  document.getElementById('expenseTableWrap').classList.remove('hidden');
+  document.getElementById('matrixHint').classList.remove('hidden');
+  return;
+ }
+ const period=document.getElementById('matrixPeriod').value;
+ const branch=document.getElementById('matrixResto')?.value?.trim()||context().branch;
+ panel.innerHTML='<h3>RIWAYAT REVISI TRACKING EXPANSE</h3><p class="muted">Memuat riwayat...</p>';
+ panel.classList.remove('hidden');
+ document.getElementById('expenseEntry').classList.add('hidden');
+ document.getElementById('expenseMaster').classList.add('hidden');
+ document.getElementById('expenseTableWrap').classList.add('hidden');
+ document.getElementById('matrixHint').classList.add('hidden');
+ call('getExpenseRevisionHistory',{period,branch,context:context()},rows=>{
+  if(!rows.length){panel.innerHTML='<h3>RIWAYAT REVISI TRACKING EXPANSE</h3><p class="muted">Belum ada revisi untuk periode ini.</p>';return;}
+  panel.innerHTML='<h3>RIWAYAT REVISI TRACKING EXPANSE</h3>'+rows.map(r=>`<div style="border-top:1px solid #dbe3ef;padding:10px 0"><b>Tanggal ${r.day}</b> · ${escapeHtml(r.timestamp)}<br><span class="muted">Oleh: ${escapeHtml(r.user)}</span><details><summary>Lihat nilai sebelum dan sesudah</summary><pre style="white-space:pre-wrap;font-size:11px">SEBELUM\n${escapeHtml(JSON.stringify(r.oldData,null,2))}\nSESUDAH\n${escapeHtml(JSON.stringify(r.newData,null,2))}</pre></details></div>`).join('');
+ });
+}
+function openExpenseMaster(){
+ const panel=document.getElementById('expenseMaster');
+ const tableWrap=document.getElementById('expenseTableWrap');
+ const hint=document.getElementById('matrixHint');
+ const history=document.getElementById('expenseHistory');
+ const entry=document.getElementById('expenseEntry');
+ const items=window.expenseItemDefs||[];
+ if(!['ADMIN','PSD'].includes(context().role))return notify('Hanya Admin/PSD yang dapat mengelola item.');
+ window.expenseNewItemDrafts=[];
+ let html=`<div class="sales-entry-head"><div><h3>KELOLA MASTER ITEM TRACKING EXPANSE</h3><div class="muted">Ubah nama kategori atau tambahkan kategori baru. Item lama tidak dihapus agar riwayat tetap aman.</div></div><button class="btn secondary" onclick="closeExpenseMaster()">Tutup</button></div>
+ <div class="expense-master-list">`;
+ items.forEach((it,i)=>{
+  html+=`<div class="expense-master-row"><label>${i+1}. ${escapeHtml(it.id)}</label><input id="expenseMaster_${i}" data-expense-id="${escapeHtml(it.id)}" value="${escapeHtml(it.name)}"></div>`;
+ });
+ html+=`</div><div class="expense-draft"><input id="newExpenseItem" placeholder="Nama kategori baru"><button class="btn secondary" onclick="addExpenseMasterDraft()">+ Tambah ke daftar</button></div><div id="expenseDraftList" class="muted" style="margin-top:8px">Belum ada item tambahan.</div><div class="actions" style="margin-top:14px"><button class="btn" onclick="saveExpenseMasterDraft()">SIMPAN MASTER ITEM</button><button class="btn secondary" onclick="closeExpenseMaster()">BATAL</button></div>`;
+ panel.innerHTML=html;
+ panel.classList.remove('hidden');tableWrap.classList.add('hidden');hint.classList.add('hidden');history.classList.add('hidden');entry.classList.add('hidden');
+ panel.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function addExpenseMasterDraft(){
+ const input=document.getElementById('newExpenseItem'),name=input.value.trim();
+ if(!name)return notify('Masukkan nama item baru terlebih dahulu.');
+ const currentNames=Array.from(document.querySelectorAll('#expenseMaster input[data-expense-id]')).map(x=>x.value.trim().toUpperCase());
+ if(currentNames.includes(name.toUpperCase())||window.expenseNewItemDrafts.some(x=>x.toUpperCase()===name.toUpperCase()))return notify('Nama item sudah ada.');
+ window.expenseNewItemDrafts.push(name);input.value='';
+ document.getElementById('expenseDraftList').textContent='Item baru: '+window.expenseNewItemDrafts.join(', ');
+}
+function saveExpenseMasterDraft(){
+ const updates=Array.from(document.querySelectorAll('#expenseMaster input[data-expense-id]')).map(x=>({id:x.dataset.expenseId,name:x.value.trim()}));
+ const newItems=window.expenseNewItemDrafts||[];
+ if(updates.some(x=>!x.name))return notify('Nama item tidak boleh kosong.');
+ if(!confirm('Simpan perubahan nama dan penambahan item Tracking Expanse?'))return;
+ call('saveExpenseMaster',{context:context(),updates,newItems},r=>{
+  notify(r.message);
+  window.expenseNewItemDrafts=[];
+  closeExpenseMaster();
+  loadMonthlyMatrix();
+ });
+}
+function closeExpenseMaster(){
+ document.getElementById('expenseMaster')?.classList.add('hidden');
+ document.getElementById('expenseTableWrap')?.classList.remove('hidden');
+ document.getElementById('matrixHint')?.classList.remove('hidden');
+}
+function updateMonthlyTotals(e){/* Tracking Expanse is now saved per day through its DATA BARU form. */}
+function saveMonthlyMatrix(){if(current==='EXPENSE')return notify('Gunakan tombol DATA BARU untuk mengisi satu tanggal Tracking Expanse.');}
+
+function readForm(){let o={};document.querySelectorAll('#formFields input,#formFields select,#formFields textarea').forEach(x=>{let k=x.id.replace('f_','');o[k]=x.value;});return o;}
+function save(){if(matrixMode){if(current==='PENJUALAN'){saveSalesEntry();return;}if(current==='EXPENSE'){saveExpenseEntry();return;}saveMonthlyMatrix();return;}if(current==='KPH'){saveKphWeekEntry();return;}if(current==='SETOR'){saveDepositEntry();return;}if(current==='MINYAK'){saveReferenceModule();return;}let d=readForm();call('saveRecord',{module:current,context:context(),data:d},r=>{notify(r.message);loadRecords();});}
+function loadRecords(){if(matrixMode){loadMonthlyMatrix();return;}if(current==='KPH'){loadKphWeeks();return;}if(current==='SETOR'){loadDepositMonthly();return;}if(current==='MINYAK'){loadReferenceHistory();return;}call('getRecords',{module:current,context:context()},rows=>{
+ if(!rows.length){document.getElementById('thead').innerHTML='';document.getElementById('tbody').innerHTML='<tr><td>Belum ada data.</td></tr>';return;}
+ let keys=Object.keys(rows[0]);document.getElementById('thead').innerHTML='<tr>'+keys.map(k=>`<th>${k}</th>`).join('')+'</tr>';
+ document.getElementById('tbody').innerHTML=rows.map(r=>'<tr>'+keys.map(k=>`<td>${String(r[k]??'')}</td>`).join('')+'</tr>').join('');
+ });}
+
+const KPH_MENUS=['Ayam','Chicken Extra','Burger Hammer','Burger Regular','Burger Cheese','Burger Double Beef','Burger Premium Cheese','Chicken Patty','Kunyah Original','Kunyah Original','CLBK','Sadas','Ayam Geprek','Nasi','Stee','Chocomalt','Orange Good','Lemonade (Teh Kotak)','Es Teh Manis (Mineral)','OMG'];
+function refMeta(){return `<div class="ref-toolbar"><div class="field"><label>Nama Resto</label><input id="refResto" value="${context().branch}" placeholder="Nama resto"></div><div class="field"><label>Periode</label><input id="refPeriod" type="month" value="${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,'0')}"></div></div>`;}
+function renderReferenceModule(){
+ const grid=document.getElementById('moduleGrid');
+ const info=document.getElementById('moduleInfoPanel');
+ const historyPanel=document.getElementById('recordHistoryPanel');
+ const globalActions=document.querySelector('#formFields')?.parentElement?.querySelector('.actions');
+ if(current==='SETOR'){
+  renderDepositModule();
+  return;
+ }
+ if(current==='KPH'){
+  grid.style.display='block';info.style.display='none';historyPanel.classList.add('hidden');
+  if(globalActions)globalActions.classList.add('hidden');
+  const canManage=['ADMIN','PSD'].includes(context().role);
+  document.getElementById('formTitle').textContent='KPH PEKANAN';
+  document.getElementById('formFields').innerHTML=`
+   <div class="kph-toolbar" id="kphToolbar"><div class="field"><label>RESTO / CABANG</label><input value="${escapeHtml(context().branch)}" readonly></div>
+    <button class="btn secondary" onclick="loadKphWeeks()">MUAT DATA</button>
+    <button class="btn" onclick="openKphEntry()">+ DATA BARU</button>
+    ${canManage?'<button class="btn secondary" onclick="openKphMaster()">KELOLA MENU</button>':''}
+    <button class="btn secondary" onclick="toggleKphHistory()">RIWAYAT REVISI</button>
+   </div>
+   <div class="muted" id="kphHint">Setiap kartu mewakili satu minggu. Untuk membuat KPH minggu berikutnya, klik DATA BARU.</div>
+   <div id="kphWeeksPanel"><div class="muted">Memuat data KPH...</div></div>
+   <div id="kphEntry" class="sales-entry hidden"></div>
+   <div id="kphMaster" class="kph-master hidden"></div>
+   <div id="kphHistory" class="sales-entry hidden"></div>`;
+  document.getElementById('moduleInfo').textContent='Satu tabel KPH untuk setiap minggu, sesuai kolom pada file referensi: menu, satuan, total revenue mingguan, minimum stok per hari, maksimum stok, dan keterangan.';
+  loadKphWeeks();
+  return;
+ }
+ grid.style.display='grid';info.style.display='block';historyPanel.classList.remove('hidden');
+ if(globalActions)globalActions.classList.remove('hidden');
+ document.getElementById('masterArea').classList.add('hidden');
+ document.getElementById('formTitle').textContent=titles[current]+' — FORMAT REFERENSI ASLI';
+ let out=refMeta();
+ if(current==='MINYAK'){
+  out+=`<div class="muted">Format 31 hari sesuai MASTER FORM GANTI MINYAK: SHIFT 1, SHIFT 2, SHIFT 3, CHICKEN EXTRA, TOTAL kumulatif, dan KETERANGAN. Reset dilakukan saat minyak sudah diganti dengan memulai kembali akumulasi dari hari yang dipilih.</div><div class="ref-table-wrap"><table class="ref-table" id="oilTable"><thead><tr><th>NO / TANGGAL</th><th>SHIFT 1</th><th>SHIFT 2</th><th>SHIFT 3</th><th>CHICKEN EXTRA</th><th>TOTAL</th><th>KETERANGAN</th><th>RESET SETELAH GANTI MINYAK</th></tr></thead><tbody>`;
+  for(let d=1;d<=31;d++)out+=`<tr><td>${d}</td><td><input type="number" min="0" id="oil1_${d}" oninput="calcOil()"></td><td><input type="number" min="0" id="oil2_${d}" oninput="calcOil()"></td><td><input type="number" min="0" id="oil3_${d}" oninput="calcOil()"></td><td><input type="number" min="0" id="oil4_${d}" oninput="calcOil()"></td><td class="sumcell" id="oilTotal_${d}">0</td><td class="sumcell" id="oilStatus_${d}">AMAN</td><td><input type="checkbox" id="oilReset_${d}" onchange="calcOil()"></td></tr>`;
+  out+=`</tbody></table></div><div class="muted">Aturan rumus template: ≤330 = aman; 331–343 = order stok minyak; ≥344 = ganti minyak. Pada nilai 343, rumus IF asli masih menghasilkan “order stok minyak”.</div><div class="actions" style="margin-top:12px"><button class="btn" onclick="save()">Simpan Periode</button><button class="btn secondary" onclick="loadRecords()">Refresh Riwayat</button></div>`;
+ } else {
+  out+=`<div class="muted">FORM SETOR UANG: tanggal, daftar setoran (SHIFT, PUKUL, JUMLAH, PENYETOR, PENERIMA), total omset setor, serta ringkasan omset.</div><div class="ref-summary">`;
+  ['Tanggal'].forEach((x,i)=>out+=`<div class="field"><label>${x}</label><input id="depHead_${i}" type="date"></div>`);
+  out+=`</div><h3>RINCIAN SETORAN</h3><div class="ref-table-wrap"><table class="ref-table"><thead><tr><th>SHIFT</th><th>PUKUL</th><th>JUMLAH</th><th>PENYETOR</th><th>PENERIMA</th></tr></thead><tbody>`;
+  for(let i=0;i<9;i++)out+=`<tr><td><select id="depShift_${i}"><option>SHIFT 1</option><option>SHIFT 2</option><option>SHIFT 3</option></select></td><td><input type="time" id="depTime_${i}"></td><td><input type="number" min="0" id="depAmount_${i}" oninput="calcDeposit()"></td><td><input id="depBy_${i}"></td><td><input id="depTo_${i}"></td></tr>`;
+  out+=`</tbody></table></div><div class="field"><label>TOTAL OMSET SETOR</label><input id="depTotal" readonly></div><h3>REKAPITULASI OMSET</h3><div class="ref-summary">`;
+  ['OMSET STRUK Z','PENGELUARAN','OMSET BERSIH','OMSET CASH','OMSET SETOR','SHIFT 1','SHIFT 2','SHIFT 3'].forEach((x,i)=>out+=`<div class="field"><label>${x}</label><input type="number" min="0" id="depSummary_${i}"></div>`);
+  out+=`</div><div class="actions" style="margin-top:12px"><button class="btn" onclick="save()">Simpan Form Setor Uang</button><button class="btn secondary" onclick="loadRecords()">Refresh Riwayat</button></div>`;
+ }
+ document.getElementById('formFields').innerHTML=out;
+ document.getElementById('moduleInfo').textContent='Tampilan dan field disusun mengikuti struktur spreadsheet referensi yang diunggah.';
+ if(current==='SETOR')document.getElementById('depHead_0').value=new Date().toLocaleDateString('en-CA');
+ if(current==='MINYAK')calcOil();
+}
+
+function kphIsoDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function kphShiftDate(iso,days){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+days);return kphIsoDate(d);}
+function loadKphWeeks(selectId=null){
+ const panel=document.getElementById('kphWeeksPanel');if(!panel)return;
+ if(selectId)window.kphSelectedWeekId=selectId;
+ panel.innerHTML='<div class="muted">Memuat data KPH...</div>';
+ call('getKphWeeks',{branch:context().branch,context:context()},rows=>{
+  window.kphWeeks=Array.isArray(rows)?rows:[];
+  renderKphWeeks(window.kphWeeks);
+ });
+}
+function kphMinimumFromRevenue(revenue){const n=Number(revenue||0);return Number.isFinite(n)?Math.round((n/7)*100)/100:0;}
+function filterKphWeek(id){window.kphSelectedWeekId=id||'__ALL__';renderKphWeeks(window.kphWeeks||[]);}
+function renderKphWeeks(rows){
+ const panel=document.getElementById('kphWeeksPanel');if(!panel)return;
+ if(!rows.length){window.kphSelectedWeekId='';panel.innerHTML='<div class="kph-week-card"><b>Belum ada KPH tersimpan.</b><p class="muted">Klik + DATA BARU untuk membuat kartu KPH minggu pertama.</p></div>';return;}
+ let selected=window.kphSelectedWeekId||rows[0].id;
+ if(selected!=='__ALL__'&&!rows.some(r=>String(r.id)===String(selected)))selected=rows[0].id;
+ window.kphSelectedWeekId=selected;
+ const options=rows.map(r=>`<option value="${escapeHtml(r.id)}" ${String(r.id)===String(selected)?'selected':''}>Minggu ke-${escapeHtml(r.weekNo)} · ${escapeHtml(r.startDate)} s/d ${escapeHtml(r.endDate)}</option>`).join('');
+ const shown=selected==='__ALL__'?rows:rows.filter(r=>String(r.id)===String(selected));
+ const caption=selected==='__ALL__'?`Menampilkan semua ${rows.length} KPH tersimpan.`:`Menampilkan 1 KPH. Total arsip tersedia: ${rows.length} minggu.`;
+ const cards=shown.map((r,idx)=>{
+  const rowsHtml=(r.items||[]).map((it,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(it.menu||'')}</td><td>${escapeHtml(it.unit||'–')}</td><td>${Number(it.revenue||0).toLocaleString('id-ID')}</td><td>${kphMinimumFromRevenue(it.revenue).toLocaleString('id-ID',{minimumFractionDigits:0,maximumFractionDigits:2})}</td><td>${Number(it.maximum||0).toLocaleString('id-ID')}</td><td style="text-align:left;white-space:normal;min-width:150px">${escapeHtml(it.notes||'–')}</td></tr>`).join('');
+  return `<div class="kph-week-card"><div class="kph-week-head"><div><h3>KARTU PERSIAPAN HARIAN — MINGGU KE ${escapeHtml(r.weekNo)}</h3><div class="muted">${escapeHtml(r.branch)} · Periode ${escapeHtml(r.startDate)} s/d ${escapeHtml(r.endDate)} · Diubah ${escapeHtml(r.timestamp||'')}</div></div><button class="btn secondary" onclick="openKphEntry('${escapeHtml(r.id)}')">EDIT KPH MINGGU INI</button></div>
+   <div class="kph-week-table-wrap"><table class="kph-week-table"><thead><tr><th>NO</th><th>MENU</th><th>SATUAN</th><th>TOTAL REVENUE 1 MINGGU</th><th>MINIMUM STOK PERHARI</th><th>MAXIMUM STOK</th><th>KETERANGAN</th></tr></thead><tbody>${rowsHtml}</tbody></table></div></div>`;
+ }).join('');
+ panel.innerHTML=`<div class="kph-filter-bar"><div class="field"><label>PILIH MINGGU KPH</label><select id="kphWeekFilter" onchange="filterKphWeek(this.value)"><option value="__ALL__" ${selected==='__ALL__'?'selected':''}>Semua Minggu (${rows.length})</option>${options}</select></div><div class="kph-filter-caption">${caption}</div></div>${cards}`;
+}
+function openKphEntry(id=null){
+ const panel=document.getElementById('kphEntry'),list=document.getElementById('kphWeeksPanel'),master=document.getElementById('kphMaster'),history=document.getElementById('kphHistory');
+ const existing=id?(window.kphWeeks||[]).find(x=>x.id===id):null;
+ if(id&&!existing)return notify('Data KPH tidak ditemukan. Muat ulang daftar minggu.');
+ if(existing)window.kphSelectedWeekId=existing.id;
+ const rows=existing?.items||((boot&&boot.kphItems)||KPH_MENUS).map(menu=>({menu,unit:'',revenue:0,minimum:0,maximum:0,notes:''}));
+ const branch=existing?.branch||context().branch;
+ const sorted=(window.kphWeeks||[]).filter(x=>x.branch===branch).slice().sort((a,b)=>String(b.endDate).localeCompare(String(a.endDate)));
+ let weekNo=1,startDate;
+ if(existing){weekNo=existing.weekNo;startDate=existing.startDate;}
+ else if(sorted.length){weekNo=String(Math.max(...sorted.map(x=>Number(x.weekNo)||0))+1);startDate=kphShiftDate(sorted[0].endDate,1);}
+ else {const now=new Date();const mondayOffset=(now.getDay()+6)%7;now.setDate(now.getDate()-mondayOffset);startDate=kphIsoDate(now);}
+ const endDate=existing?.endDate||kphShiftDate(startDate,6);
+ let out=`<div class="sales-entry-head"><div><h3>${existing?'EDIT KPH MINGGU KE '+escapeHtml(weekNo):'FORM KPH MINGGU BARU'}</h3><div class="muted">Satu form untuk satu minggu. Revisi akan masuk ke riwayat.</div></div><button class="btn secondary" onclick="closeKphEntry()">TUTUP</button></div>
+  <div class="kph-entry-meta"><div class="field"><label>RESTO / CABANG</label><input id="kphBranch" value="${escapeHtml(branch)}" readonly></div><div class="field"><label>MINGGU KE</label><input type="number" min="1" id="kphWeekNo" value="${escapeHtml(weekNo)}"></div><div class="field"><label>PERIODE MULAI</label><input type="date" id="kphStartDate" value="${escapeHtml(startDate)}"></div><div class="field"><label>PERIODE SELESAI</label><input type="date" id="kphEndDate" value="${escapeHtml(endDate)}"></div></div>
+  <div class="muted" style="margin:8px 0 10px">Masukkan TOTAL REVENUE 1 MINGGU. MINIMUM STOK PERHARI dihitung otomatis dengan rumus TOTAL REVENUE 1 MINGGU ÷ 7. MAXIMUM STOK dan KETERANGAN tetap diisi manual.</div>
+  <div class="kph-week-table-wrap"><table class="kph-week-table kph-edit-table"><thead><tr><th>NO</th><th>MENU</th><th>SATUAN</th><th>TOTAL REVENUE 1 MINGGU</th><th>MINIMUM STOK PERHARI (OTOMATIS)</th><th>MAXIMUM STOK</th><th>KETERANGAN</th></tr></thead><tbody>`;
+ rows.forEach((it,i)=>{const autoMinimum=kphMinimumFromRevenue(it.revenue);out+=`<tr><td>${i+1}</td><td class="kph-menu-name">${escapeHtml(it.menu||'')}</td><td><input id="kphUnit_${i}" value="${escapeHtml(it.unit||'')}" placeholder="Satuan"></td><td><input type="number" min="0" step="any" id="kphRevenue_${i}" value="${escapeHtml(it.revenue??0)}" oninput="updateKphMinimum(${i})"></td><td><input type="number" min="0" step="0.01" id="kphMinimum_${i}" value="${autoMinimum}" readonly aria-label="Minimum stok dihitung otomatis dari revenue mingguan dibagi tujuh" style="background:#eef3f9;font-weight:700"></td><td><input type="number" min="0" step="1" id="kphMaximum_${i}" value="${escapeHtml(it.maximum??0)}"></td><td><input id="kphNotes_${i}" value="${escapeHtml(it.notes||'')}" placeholder="Keterangan"></td></tr>`;});
+ out+=`</tbody></table></div><div class="actions" style="margin-top:14px"><button class="btn" onclick="saveKphWeekEntry()">${existing?'SIMPAN REVISI':'SIMPAN KPH MINGGU INI'}</button><button class="btn secondary" onclick="closeKphEntry()">BATAL</button></div>`;
+ panel.innerHTML=out;panel.dataset.editId=existing?.id||'';panel.dataset.menuCount=rows.length;
+ list.classList.add('hidden');document.getElementById('kphToolbar')?.classList.add('hidden');document.getElementById('kphHint')?.classList.add('hidden');master.classList.add('hidden');history.classList.add('hidden');panel.classList.remove('hidden');panel.scrollIntoView({behavior:'smooth',block:'start'});
+ window.kphFormItems=rows.map(x=>String(x.menu||''));
+}
+function closeKphEntry(){document.getElementById('kphEntry')?.classList.add('hidden');renderKphWeeks(window.kphWeeks||[]);document.getElementById('kphWeeksPanel')?.classList.remove('hidden');document.getElementById('kphToolbar')?.classList.remove('hidden');document.getElementById('kphHint')?.classList.remove('hidden');}
+function updateKphMinimum(index){const revenue=Number(document.getElementById('kphRevenue_'+index)?.value||0);const target=document.getElementById('kphMinimum_'+index);if(target)target.value=kphMinimumFromRevenue(revenue);}
+function saveKphWeekEntry(){
+ const wrap=document.getElementById('kphEntry'),branch=document.getElementById('kphBranch').value.trim(),weekNo=document.getElementById('kphWeekNo').value.trim(),startDate=document.getElementById('kphStartDate').value,endDate=document.getElementById('kphEndDate').value;
+ if(!branch)return notify('Nama resto/cabang wajib diisi.');if(!weekNo||Number(weekNo)<1)return notify('Minggu ke harus diisi dengan angka minimal 1.');if(!startDate||!endDate||endDate<startDate)return notify('Periode tanggal tidak valid.');
+ const items=[];for(let i=0;i<window.kphFormItems.length;i++){
+  const menu=window.kphFormItems[i],unit=document.getElementById('kphUnit_'+i).value.trim(),raw=[document.getElementById('kphRevenue_'+i).value,document.getElementById('kphMaximum_'+i).value];
+  const nums=raw.map(v=>v===''?0:Number(v));if(nums.some(v=>!Number.isFinite(v)||v<0))return notify('Nilai angka pada menu '+menu+' tidak boleh negatif atau bukan angka.');
+  items.push({menu,unit,revenue:nums[0],minimum:kphMinimumFromRevenue(nums[0]),maximum:nums[1],notes:document.getElementById('kphNotes_'+i).value.trim()});
+ }
+ const editId=wrap.dataset.editId||'';if(editId&&!confirm('Simpan revisi KPH minggu ke-'+weekNo+'? Perubahan akan dicatat di riwayat revisi.'))return;
+ call('saveKphWeek',{id:editId,branch,weekNo,startDate,endDate,items,context:context()},r=>{notify(r.message);closeKphEntry();loadKphWeeks(r.id||editId||null);});
+}
+function openKphMaster(){
+ if(!['ADMIN','PSD'].includes(context().role))return notify('Hanya Admin/PSD yang dapat mengubah master menu KPH.');
+ const p=document.getElementById('kphMaster');p.innerHTML=`<h3>KELOLA MASTER MENU KPH</h3><div class="muted">Satu menu per baris. Perubahan hanya berlaku untuk KPH baru; kartu minggu yang sudah tersimpan tetap memakai daftar menu saat disimpan.</div><div class="field" style="margin-top:10px"><textarea id="kphMasterText" rows="12">${escapeHtml((boot.kphItems||KPH_MENUS).join('\n'))}</textarea></div><div class="actions"><button class="btn" onclick="saveKphMaster()">SIMPAN MASTER MENU</button><button class="btn secondary" onclick="closeKphMaster()">BATAL</button></div>`;
+ document.getElementById('kphWeeksPanel').classList.add('hidden');document.getElementById('kphToolbar').classList.add('hidden');document.getElementById('kphHint').classList.add('hidden');document.getElementById('kphEntry').classList.add('hidden');document.getElementById('kphHistory').classList.add('hidden');p.classList.remove('hidden');p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeKphMaster(){document.getElementById('kphMaster')?.classList.add('hidden');renderKphWeeks(window.kphWeeks||[]);document.getElementById('kphWeeksPanel')?.classList.remove('hidden');document.getElementById('kphToolbar')?.classList.remove('hidden');document.getElementById('kphHint')?.classList.remove('hidden');}
+function saveKphMaster(){const items=document.getElementById('kphMasterText').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(!items.length)return notify('Master menu minimal harus berisi satu menu.');call('saveMasterItems',{context:context(),key:'KPH_ITEMS',items},r=>{notify(r.message);closeKphMaster();reload();});}
+function toggleKphHistory(){
+ const panel=document.getElementById('kphHistory');if(!panel.classList.contains('hidden')){panel.classList.add('hidden');document.getElementById('kphWeeksPanel').classList.remove('hidden');document.getElementById('kphToolbar').classList.remove('hidden');document.getElementById('kphHint').classList.remove('hidden');return;}
+ panel.innerHTML='<h3>RIWAYAT REVISI KPH</h3><p class="muted">Memuat riwayat...</p>';panel.classList.remove('hidden');document.getElementById('kphWeeksPanel').classList.add('hidden');document.getElementById('kphToolbar').classList.add('hidden');document.getElementById('kphHint').classList.add('hidden');document.getElementById('kphEntry').classList.add('hidden');document.getElementById('kphMaster').classList.add('hidden');
+ call('getKphRevisionHistory',{branch:context().branch,context:context()},rows=>{
+  if(!rows.length){panel.innerHTML='<h3>RIWAYAT REVISI KPH</h3><p class="muted">Belum ada revisi KPH.</p>';return;}
+  panel.innerHTML='<h3>RIWAYAT REVISI KPH</h3>'+rows.map(r=>`<div style="border-top:1px solid #dbe3ef;padding:10px 0"><b>Minggu ke-${escapeHtml(r.weekNo)}</b> · ${escapeHtml(r.timestamp)}<br><span class="muted">${escapeHtml(r.branch)} · Oleh: ${escapeHtml(r.user)}</span><details><summary>Lihat sebelum dan sesudah</summary><pre style="white-space:pre-wrap;font-size:11px">SEBELUM\n${escapeHtml(JSON.stringify(r.oldData,null,2))}\nSESUDAH\n${escapeHtml(JSON.stringify(r.newData,null,2))}</pre></details></div>`).join('');
+ });
+}
+// ===== FORM SETOR UANG: REKAP BULANAN DAN PENGISIAN PER SHIFT =====
+const DEPOSIT_SUMMARY_LABELS=['OMSET STRUK Z','PENGELUARAN','OMSET BERSIH','OMSET CASH','OMSET SETOR'];
+function depositMonthDefault(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function depositBranchFilter(){return context().role==='CABANG'?context().branch:(document.getElementById('depositBranch')?.value||'__ALL__');}
+function renderDepositModule(){
+ const grid=document.getElementById('moduleGrid'),info=document.getElementById('moduleInfoPanel'),history=document.getElementById('recordHistoryPanel');
+ const globalActions=document.querySelector('#formFields')?.parentElement?.querySelector('.actions');
+ grid.style.display='block';info.style.display='none';history.classList.add('hidden');if(globalActions)globalActions.classList.add('hidden');
+ document.getElementById('formTitle').textContent='FORM SETOR UANG';
+ const isBranch=context().role==='CABANG';
+ const branchFieldHtml=isBranch
+  ? `<div class="field branch"><label>RESTO / CABANG</label><input value="${escapeHtml(context().branch)}" readonly></div>`
+  : `<div class="field branch"><label>RESTO / CABANG</label><select id="depositBranch" onchange="loadDepositMonthly()"><option value="__ALL__">Semua Cabang</option>${(boot.branches||[]).map(b=>`<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('')}</select></div>`;
+ document.getElementById('formFields').innerHTML=`
+  <div class="deposit-toolbar" id="depositToolbar">${branchFieldHtml}
+   <div class="field"><label>PERIODE</label><input id="depositPeriod" type="month" value="${depositMonthDefault()}" onchange="loadDepositMonthly()"></div>
+   <button class="btn secondary" onclick="loadDepositMonthly()">MUAT DATA</button>
+   <button class="btn" onclick="openDepositEntry()">+ DATA BARU</button>
+   <button class="btn secondary" onclick="toggleDepositHistory()">RIWAYAT REVISI</button>
+  </div>
+  <div class="muted" id="depositHint">Tabel diurutkan dari tanggal 1 sampai akhir bulan. Jumlah shift otomatis mengikuti tipe user cabang: REGULER = 2 shift, 24 JAM = 3 shift.</div>
+  <div id="depositTableWrap" class="deposit-table-wrap"><div class="deposit-no-data">Memuat riwayat setoran...</div></div>
+  <div id="depositEntry" class="deposit-entry hidden"></div>
+  <div id="depositHistory" class="deposit-history hidden"></div>`;
+ if(!isBranch){const sel=document.getElementById('depositBranch');if(sel)sel.value='__ALL__';}
+ loadDepositMonthly();
+}
+function depositMoney(v){return 'Rp'+Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:0});}
+function depositSummaryValue(payload,label){const row=(payload?.summary||[]).find(x=>String(x.label||'').toUpperCase()===label);return row?Number(row.shift1||0)+Number(row.shift2||0)+Number(row.shift3||0):0;}
+function depositShiftCount(payload){return Number(payload?.shiftCount)===2?2:3;}
+function depositCompletedShifts(payload){
+ const count=depositShiftCount(payload),allowed=Array.from({length:count},(_,i)=>i+1);
+ const done=new Set((Array.isArray(payload?.completedShifts)?payload.completedShifts:[]).map(Number).filter(n=>allowed.includes(n)));
+ (Array.isArray(payload?.deposits)?payload.deposits:[]).forEach(r=>{const m=String(r.shift||'').match(/([123])$/);if(m&&allowed.includes(Number(m[1])))done.add(Number(m[1]));});
+ (Array.isArray(payload?.summary)?payload.summary:[]).forEach(r=>allowed.forEach(n=>{if(Number(r['shift'+n]||0)!==0)done.add(n);}));
+ return allowed.filter(n=>done.has(n));
+}
+function depositNextShift(payload){const count=depositShiftCount(payload),done=depositCompletedShifts(payload);return Array.from({length:count},(_,i)=>i+1).find(n=>!done.includes(n))||null;}
+function loadDepositMonthly(){
+ const wrap=document.getElementById('depositTableWrap');if(!wrap)return;
+ const period=document.getElementById('depositPeriod')?.value||depositMonthDefault();
+ const branch=depositBranchFilter();
+ wrap.innerHTML='<div class="deposit-no-data">Memuat riwayat setoran...</div>';
+ google.script.run.withSuccessHandler(rows=>{
+  window.depositRecords=Array.isArray(rows)?rows:[];
+  const [year,month]=period.split('-').map(Number);const days=new Date(year,month,0).getDate();
+  const recordMap={};window.depositRecords.forEach(r=>{recordMap[r.date]=r;});
+  const allBranches=branch==='__ALL__'&&context().role!=='CABANG';
+  let shown=[];
+  if(allBranches){shown=window.depositRecords.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.branch.localeCompare(b.branch));}
+  else {for(let day=1;day<=days;day++){const date=period+'-'+String(day).padStart(2,'0');shown.push(recordMap[date]||{date,empty:true});}}
+  const columnCount=allBranches?10:9;
+  let html=`<table class="deposit-table"><thead><tr><th>TANGGAL</th>${allBranches?'<th>RESTO / CABANG</th>':''}<th>TOTAL SETOR</th><th>OMSET STRUK Z</th><th>PENGELUARAN</th><th>OMSET BERSIH</th><th>OMSET CASH</th><th>OMSET SETOR</th><th>PROGRES SHIFT</th><th>RIWAYAT / LANJUT</th></tr></thead><tbody>`;
+  shown.forEach(r=>{
+   if(r.empty){html+=`<tr><td>${escapeHtml(r.date.split('-').reverse().join('/'))}</td>${allBranches?'<td>–</td>':''}<td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`;return;}
+   const p=r.payload||{};
+   const total=Number(r.totalDeposit??p.totalDeposit??0);const net=depositSummaryValue(p,'OMSET BERSIH');
+   const dateLabel=String(r.date||'').split('-').reverse().join('/');
+   const shiftCount=depositShiftCount(p),done=depositCompletedShifts(p),next=depositNextShift(p);
+   const progress=done.length?done.map(n=>'S'+n+' ✓').join(' · '):'Belum ada shift selesai';
+   const statusText=done.length===shiftCount?'SELESAI '+shiftCount+'/'+shiftCount:done.length+'/'+shiftCount;
+   const action=next?`<button class="btn" onclick="openDepositEntry('${escapeHtml(r.id)}',${next})">LANJUT SHIFT ${next}</button>`:`<button class="btn secondary" onclick="openDepositEntry('${escapeHtml(r.id)}',1)">LIHAT / EDIT DATA</button>`;
+   html+=`<tr><td><b>${escapeHtml(dateLabel)}</b></td>${allBranches?`<td>${escapeHtml(r.branch)}</td>`:''}<td><b>${depositMoney(total)}</b></td><td>${depositMoney(depositSummaryValue(p,'OMSET STRUK Z'))}</td><td>${depositMoney(depositSummaryValue(p,'PENGELUARAN'))}</td><td>${depositMoney(net)}</td><td>${depositMoney(depositSummaryValue(p,'OMSET CASH'))}</td><td>${depositMoney(depositSummaryValue(p,'OMSET SETOR'))}</td><td>${escapeHtml(progress)} (${statusText})</td><td>${action}</td></tr>`;
+  });
+  if(!shown.length)html+=`<tr><td colspan="${columnCount}" class="deposit-no-data">Belum ada data setor uang pada periode ini.</td></tr>`;
+  html+='</tbody></table>';
+  wrap.innerHTML=html;
+ }).withFailureHandler(e=>{
+  wrap.innerHTML='<div class="deposit-no-data">Gagal memuat riwayat setoran. '+escapeHtml(e.message||String(e))+'</div>';
+  notify('Gagal memuat riwayat setoran: '+(e.message||String(e)));
+ }).getDepositMonthly({period,branch,context:context()});
+}
+function depositBlankRows(shift){return [1,2,3].map(()=>({shift:'SHIFT '+shift,time:'',amount:'',depositor:'',receiver:''}));}
+function depositDefaultSummary(payload){return DEPOSIT_SUMMARY_LABELS.map(label=>{const r=(payload?.summary||[]).find(x=>String(x.label||'').toUpperCase()===label)||{};return {label,shift1:r.shift1??0,shift2:r.shift2??0,shift3:r.shift3??0};});}
+function depositPreviouslySavedHtml(payload,activeShift){
+ const rows=(payload?.deposits||[]).filter(r=>Number(String(r.shift||'').slice(-1))!==activeShift);
+ if(!rows.length)return '<div class="deposit-previous"><b>RIWAYAT SETORAN</b><div class="muted">Belum ada setoran dari shift sebelumnya.</div></div>';
+ return `<div class="deposit-previous"><b>RIWAYAT SETORAN SHIFT SEBELUMNYA</b><div class="ref-table-wrap"><table class="deposit-lines"><thead><tr><th>SHIFT</th><th>PUKUL</th><th>JUMLAH</th><th>PENYETOR</th><th>PENERIMA</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(r.shift)}</td><td>${escapeHtml(r.time||'–')}</td><td>${depositMoney(r.amount)}</td><td>${escapeHtml(r.depositor||'–')}</td><td>${escapeHtml(r.receiver||'–')}</td></tr>`).join('')}</tbody></table></div></div>`;
+}
+function openDepositEntry(id='',requestedShift=null){
+ const existing=id?(window.depositRecords||[]).find(r=>r.id===id):null;
+ if(id&&!existing)return notify('Data setor tidak ditemukan. Muat ulang riwayat.');
+ const selectedBranch=depositBranchFilter();
+ const formBranch=existing?.branch||(selectedBranch!=='__ALL__'?selectedBranch:(context().role==='CABANG'?context().branch:''));
+ if(!existing&&!formBranch)return notify('Pilih satu cabang pada filter sebelum membuat DATA BARU.');
+ if(existing){
+  renderDepositEntryForm(existing,requestedShift,depositShiftCount(existing.payload),String(existing.payload?.branchType||'DATA TERSIMPAN'),formBranch);
+  return;
+ }
+ const entry=document.getElementById('depositEntry'),wrap=document.getElementById('depositTableWrap'),history=document.getElementById('depositHistory');
+ entry.innerHTML='<div class="deposit-no-data">Membaca tipe user cabang dan jumlah shift...</div>';
+ entry.classList.remove('hidden');wrap.classList.add('hidden');document.getElementById('depositHint').classList.add('hidden');history.classList.add('hidden');
+ call('getDepositBranchShiftConfig',{branch:formBranch,context:context()},config=>{
+  renderDepositEntryForm(null,requestedShift,Number(config.shiftCount),String(config.branchType||''),formBranch);
+ },err=>{
+  closeDepositEntry(false);
+  notify(err?.message||'Tipe user cabang belum dikonfigurasi.');
+ });
+}
+function renderDepositEntryForm(existing,requestedShift,shiftCount,branchType,formBranch){
+ const entry=document.getElementById('depositEntry'),wrap=document.getElementById('depositTableWrap'),history=document.getElementById('depositHistory');
+ const p=existing?.payload||{};const editing=!!existing;const completed=depositCompletedShifts(p);
+ const next=depositNextShift(p);let activeShift=Number(requestedShift||next||1);if(activeShift>shiftCount)activeShift=1;
+ const branchInput=`<input id="depositFormBranch" value="${escapeHtml(formBranch)}" readonly>`;
+ window.depositOriginalPayload=JSON.parse(JSON.stringify(p||{}));
+ window.depositCompleted=completed;window.depositShiftCount=shiftCount;window.depositActiveShift=activeShift;window.depositBranchType=branchType;
+ window.depositShiftDrafts={};
+ Array.from({length:shiftCount},(_,i)=>i+1).forEach(n=>{const saved=(p.deposits||[]).filter(x=>String(x.shift||'').toUpperCase()==='SHIFT '+n).map(x=>({...x}));window.depositShiftDrafts[n]=saved.length?saved:depositBlankRows(n);});
+ window.depositFormRows=window.depositShiftDrafts[activeShift].map(x=>({...x}));
+ window.depositFormSummary=depositDefaultSummary(p);
+ const completedText=completed.length?completed.map(n=>'SHIFT '+n).join(', '):'Belum ada';
+ const heading=editing?(completed.includes(activeShift)?'EDIT / LANJUT FORM SETOR UANG':'LANJUT PENGISIAN FORM SETOR UANG'):'FORM SETOR UANG — DATA BARU';
+ const finishLabel=`SIMPAN & SELESAI (${shiftCount} SHIFT)`;
+ const saveButton=activeShift===shiftCount
+   ? `<button class="btn" onclick="saveDepositEntry(true)">${completed.includes(activeShift)?'SIMPAN REVISI & SELESAI '+shiftCount+' SHIFT':finishLabel}</button>`
+   : `<button class="btn" onclick="saveDepositEntry(false)">${completed.includes(activeShift)?'SIMPAN REVISI SHIFT '+activeShift:'SIMPAN SHIFT '+activeShift}</button>`;
+ let html=`<div class="deposit-entry-head"><div><h3>${heading}</h3><div class="muted">Jumlah shift otomatis mengikuti tipe user cabang. Simpan satu shift, lalu buka tanggal ini dari riwayat untuk melanjutkan shift berikutnya.</div></div><button class="btn secondary" onclick="closeDepositEntry()">TUTUP</button></div>
+  <div class="deposit-meta">
+   <div class="field"><label>RESTO / CABANG</label>${branchInput}</div>
+   <div class="field"><label>TANGGAL</label><input id="depositFormDate" type="date" value="${escapeHtml(p.date||existing?.date||kphIsoDate(new Date()))}" ${editing?'readonly':''}></div>
+   <div class="field"><label>TIPE USER CABANG</label><input value="${escapeHtml(branchType||('Data lama · '+shiftCount+' SHIFT'))} — ${shiftCount} SHIFT" readonly></div>
+  </div>
+  <div class="deposit-progress"><b>STATUS PENGISIAN:</b> ${escapeHtml(completedText)} (${completed.length}/${shiftCount} shift selesai)</div>
+  <div class="deposit-shift-select"><div class="field"><label>SHIFT YANG DIISI</label><select id="depositActiveShift" onchange="switchDepositShift(this.value)">${Array.from({length:shiftCount},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===activeShift?'selected':''}>SHIFT ${n}${completed.includes(n)?' — SUDAH TERSIMPAN':''}</option>`).join('')}</select></div><div class="muted">Default otomatis memilih shift berikutnya yang belum disimpan.</div></div>
+  ${depositPreviouslySavedHtml(p,activeShift)}
+  <h3>RINCIAN SETORAN — SHIFT <span id="depositShiftHeading">${activeShift}</span></h3><div class="muted">Tiga baris awal tersedia. Tambahkan baris lagi jika ada setoran tambahan untuk shift ini.</div>
+  <div class="deposit-shift-actions"><button class="btn secondary" onclick="addDepositRow()">+ TAMBAH SETORAN SHIFT <span id="depositAddShiftLabel">${activeShift}</span></button></div>
+  <div class="ref-table-wrap"><table class="deposit-lines"><thead><tr><th>SHIFT</th><th>PUKUL</th><th>JUMLAH (RP)</th><th>PENYETOR</th><th>PENERIMA</th><th>AKSI</th></tr></thead><tbody id="depositRows"></tbody></table></div>
+  <div class="deposit-total"><div><b>TOTAL OMSET SETOR (SELURUH SHIFT)</b><div class="muted">Menggabungkan setoran shift ini dengan shift yang sudah disimpan.</div></div><strong id="depositTotalText">Rp0</strong></div>
+  <h3>REKAPITULASI OMSET</h3><div class="muted">Hanya kolom shift yang dipilih yang dapat diisi. Data shift lain tetap tersimpan.</div>
+  <div class="deposit-summary-wrap"><table class="deposit-summary"><thead><tr><th>KETERANGAN</th>${Array.from({length:shiftCount},(_,i)=>`<th>SHIFT ${i+1}</th>`).join('')}</tr></thead><tbody id="depositSummaryRows"></tbody></table></div>
+  <div class="actions" style="margin-top:14px">${saveButton}<button class="btn secondary" onclick="closeDepositEntry()">BATAL</button></div>`;
+ entry.innerHTML=html;entry.dataset.editId=existing?.id||'';entry.dataset.activeShift=String(activeShift);entry.dataset.shiftCount=String(shiftCount);entry.dataset.completed=JSON.stringify(completed);entry.classList.remove('hidden');wrap.classList.add('hidden');document.getElementById('depositHint').classList.add('hidden');history.classList.add('hidden');
+ renderDepositRows();renderDepositSummaryRows();calcDepositDaily();entry.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function updateDepositSaveButton(){
+ const entry=document.getElementById('depositEntry');if(!entry)return;const shift=Number(window.depositActiveShift||1),count=Number(window.depositShiftCount||3),completed=window.depositCompleted||[];
+ const button=entry.querySelector('.actions .btn');if(!button)return;
+ if(shift===count)button.textContent=completed.includes(shift)?'SIMPAN REVISI & SELESAI '+count+' SHIFT':'SIMPAN & SELESAI ('+count+' SHIFT)';
+ else button.textContent=completed.includes(shift)?'SIMPAN REVISI SHIFT '+shift:'SIMPAN SHIFT '+shift;
+ button.onclick=()=>saveDepositEntry(shift===count);
+}
+
+function captureDepositShiftDraft(){
+ const shift=Number(window.depositActiveShift||1);
+ window.depositShiftDrafts=window.depositShiftDrafts||{};
+ window.depositShiftDrafts[shift]=(window.depositFormRows||[]).map(x=>({...x}));
+}
+function switchDepositShift(value){
+ captureDepositShiftDraft();
+ const shift=Number(value);if(!Array.from({length:Number(window.depositShiftCount||3)},(_,i)=>i+1).includes(shift))return;
+ window.depositActiveShift=shift;
+ window.depositFormRows=(window.depositShiftDrafts[shift]||depositBlankRows(shift)).map(x=>({...x}));
+ const entry=document.getElementById('depositEntry');if(entry)entry.dataset.activeShift=String(shift);
+ const h=document.getElementById('depositShiftHeading'),a=document.getElementById('depositAddShiftLabel');if(h)h.textContent=shift;if(a)a.textContent=shift;
+ renderDepositRows();renderDepositSummaryRows();calcDepositDaily();
+ updateDepositSaveButton();
+}
+function renderDepositRows(){
+ const target=document.getElementById('depositRows');if(!target)return;
+ const shift=Number(window.depositActiveShift||1);const rows=window.depositFormRows||[];
+ target.innerHTML=rows.map((r,i)=>`<tr><td><b>SHIFT ${shift}</b></td><td><input type="time" value="${escapeHtml(r.time||'')}" oninput="updateDepositRow(${i},'time',this.value)"></td><td><input type="number" min="0" value="${escapeHtml(r.amount??'')}" oninput="updateDepositRow(${i},'amount',this.value)"></td><td><input value="${escapeHtml(r.depositor||'')}" oninput="updateDepositRow(${i},'depositor',this.value)" placeholder="Nama penyetor"></td><td><input value="${escapeHtml(r.receiver||'')}" oninput="updateDepositRow(${i},'receiver',this.value)" placeholder="Nama penerima"></td><td><button class="btn deposit-remove" onclick="removeDepositRow(${i})">HAPUS</button></td></tr>`).join('');
+}
+function updateDepositRow(index,key,value){if(!window.depositFormRows?.[index])return;window.depositFormRows[index][key]=value;captureDepositShiftDraft();calcDepositDaily();}
+function addDepositRow(){const shift=Number(window.depositActiveShift||1);window.depositFormRows.push({shift:'SHIFT '+shift,time:'',amount:'',depositor:'',receiver:''});captureDepositShiftDraft();renderDepositRows();calcDepositDaily();}
+function removeDepositRow(index){window.depositFormRows.splice(index,1);captureDepositShiftDraft();renderDepositRows();calcDepositDaily();}
+function calcDepositDaily(){
+ const current=(window.depositFormRows||[]).reduce((s,r)=>s+Math.max(0,Number(r.amount||0)),0);
+ const previous=(window.depositOriginalPayload?.deposits||[]).filter(r=>String(r.shift||'').toUpperCase()!=='SHIFT '+Number(window.depositActiveShift||1)).reduce((s,r)=>s+Number(r.amount||0),0);
+ const el=document.getElementById('depositTotalText');if(el)el.textContent=depositMoney(previous+current);
+}
+function renderDepositSummaryRows(){
+ const target=document.getElementById('depositSummaryRows');if(!target)return;
+ const active=Number(window.depositActiveShift||1);const key='shift'+active;
+ const count=Number(window.depositShiftCount||3);
+ target.innerHTML=(window.depositFormSummary||[]).map((r,i)=>`<tr><td>${escapeHtml(r.label)}</td>${Array.from({length:count},(_,i)=>i+1).map(n=>`<td><input type="number" min="0" value="${Number(r['shift'+n]||0)}" ${n===active?'':'disabled'} oninput="updateDepositSummary(${i},'shift${n}',this.value)"></td>`).join('')}</tr>`).join('');
+}
+function updateDepositSummary(index,key,value){if(window.depositFormSummary?.[index]&&key==='shift'+Number(window.depositActiveShift||1))window.depositFormSummary[index][key]=value;}
+function saveDepositEntry(finishLastShift=false){
+ const entry=document.getElementById('depositEntry');if(!entry||entry.classList.contains('hidden'))return;
+ captureDepositShiftDraft();
+ const id=entry.dataset.editId||'';const activeShift=Number(entry.dataset.activeShift||window.depositActiveShift||1);const shiftCount=Number(window.depositShiftCount||entry.dataset.shiftCount||3);const branch=document.getElementById('depositFormBranch').value.trim();const date=document.getElementById('depositFormDate').value;
+ if(!branch)return notify('Resto/cabang wajib dipilih.');if(!date)return notify('Tanggal setor wajib diisi.');
+ if(![2,3].includes(shiftCount)||activeShift>shiftCount)return notify('Konfigurasi tipe user cabang tidak valid.');
+ if(finishLastShift&&activeShift!==shiftCount)return notify('Tombol selesai hanya berlaku pada shift terakhir cabang ini.');
+ const deposits=(window.depositFormRows||[]).map(r=>({shift:'SHIFT '+activeShift,time:r.time,amount:r.amount===''?'':Number(r.amount||0),depositor:r.depositor,receiver:r.receiver}));
+ if(deposits.some(r=>r.amount!==''&&(!Number.isFinite(r.amount)||r.amount<0)))return notify('Nominal setoran tidak boleh negatif atau bukan angka.');
+ const summary=(window.depositFormSummary||[]).map(r=>({label:r.label,shift1:Number(r.shift1||0),shift2:Number(r.shift2||0),shift3:Number(r.shift3||0)}));
+ if(summary.some(r=>[r.shift1,r.shift2,r.shift3].some(v=>!Number.isFinite(v)||v<0)))return notify('Nominal rekap omset harus berupa angka nol atau lebih.');
+ const wasCompleted=(window.depositCompleted||[]).includes(activeShift);
+ if(wasCompleted&&!confirm('Simpan revisi SHIFT '+activeShift+' tanggal '+date+'? Shift lain tidak akan berubah dan revisi dicatat.'))return;
+ const payload={branchType:window.depositBranchType||'',deposits,summary};
+ call('saveDepositDaily',{id,activeShift,branch,date,payload,context:context()},r=>{
+  if(!r || !r.id){notify('Server belum mengembalikan ID penyimpanan. Data belum dapat dipastikan masuk.');return;}
+  const period=date.slice(0,7);
+  call('getDepositMonthly',{period,branch,context:context()},rows=>{
+   const found=(Array.isArray(rows)?rows:[]).some(x=>String(x.id||'')===String(r.id) || (String(x.date||'')===date && String(x.branch||'')===branch));
+   closeDepositEntry(false);
+   loadDepositMonthly();
+   if(found)notify(r.message||('SHIFT '+activeShift+' berhasil disimpan dan sudah masuk riwayat.'));
+   else notify('Perintah simpan diterima, tetapi data belum terbaca di rekap. Periksa deployment Code.gs versi terbaru dan sheet M5_SETOR_HARIAN.');
+  });
+ });
+}
+function closeDepositEntry(refresh=true){document.getElementById('depositEntry')?.classList.add('hidden');document.getElementById('depositTableWrap')?.classList.remove('hidden');document.getElementById('depositHint')?.classList.remove('hidden');if(refresh)loadDepositMonthly();}
+function toggleDepositHistory(){
+ const panel=document.getElementById('depositHistory');if(!panel)return;
+ if(!panel.classList.contains('hidden')){panel.classList.add('hidden');document.getElementById('depositTableWrap').classList.remove('hidden');document.getElementById('depositHint').classList.remove('hidden');return;}
+ panel.innerHTML='<h3>RIWAYAT REVISI SETOR UANG</h3><div class="muted">Memuat riwayat...</div>';panel.classList.remove('hidden');document.getElementById('depositTableWrap').classList.add('hidden');document.getElementById('depositHint').classList.add('hidden');document.getElementById('depositEntry').classList.add('hidden');
+ const period=document.getElementById('depositPeriod').value;const branch=depositBranchFilter();
+ call('getDepositRevisionHistory',{period,branch,context:context()},rows=>{
+  if(!rows.length){panel.innerHTML='<h3>RIWAYAT REVISI SETOR UANG</h3><div class="deposit-no-data">Belum ada revisi.</div>';return;}
+  panel.innerHTML='<div class="deposit-entry-head"><h3>RIWAYAT REVISI SETOR UANG</h3><button class="btn secondary" onclick="toggleDepositHistory()">TUTUP</button></div>'+rows.map(r=>`<div style="border-top:1px solid #dbe3ef;padding:10px 0"><b>${escapeHtml(r.date.split('-').reverse().join('/'))}</b> · ${escapeHtml(r.timestamp)}<br><span class="muted">${escapeHtml(r.branch)} · Oleh: ${escapeHtml(r.user)}</span><details><summary>Lihat sebelum dan sesudah</summary><pre style="white-space:pre-wrap;font-size:11px">SEBELUM\n${escapeHtml(JSON.stringify(r.oldData,null,2))}\nSESUDAH\n${escapeHtml(JSON.stringify(r.newData,null,2))}</pre></details></div>`).join('');
+ });
+}
+
+function calcKph(b,i){let n=Number(document.getElementById(`kphRev_${b}_${i}`).value||0);document.getElementById(`kphMin_${b}_${i}`).textContent=(n/7).toFixed(0);}
+function calcOil(){let total=0;for(let d=1;d<=31;d++){let daily=['oil1_','oil2_','oil3_','oil4_'].reduce((s,p)=>s+Number(document.getElementById(p+d)?.value||0),0);if(document.getElementById('oilReset_'+d)?.checked)total=0;total+=daily;let status=total<=330?'aman':total<=343?'order stok minyak':'ganti minyak';let a=document.getElementById('oilTotal_'+d),b=document.getElementById('oilStatus_'+d);if(a)a.textContent=total.toLocaleString('id-ID');if(b)b.textContent=status;}}
+function calcDeposit(){let n=0;for(let i=0;i<9;i++)n+=Number(document.getElementById('depAmount_'+i)?.value||0);let x=document.getElementById('depTotal');if(x)x.value=n;}
+function saveReferenceModule(){let payload={};if(current==='KPH'){payload.cards=[];for(let b=0;b<4;b++){let card={resto:document.getElementById(`kphResto_${b}`).value,period:document.getElementById(`kphDate_${b}`).value,week:document.getElementById(`kphWeek_${b}`).value,items:[]};KPH_MENUS.forEach((menu,i)=>card.items.push({no:i+1,menu,unit:document.getElementById(`kphUnit_${i}`).value,revenue:Number(document.getElementById(`kphRev_${b}_${i}`).value||0),minimum:Number(document.getElementById(`kphRev_${b}_${i}`).value||0)/7,maximum:Number(document.getElementById(`kphMax_${b}_${i}`).value||0),notes:document.getElementById(`kphNote_${b}_${i}`).value}));payload.cards.push(card);}}
+ else if(current==='MINYAK'){payload.days=[];let total=0;for(let d=1;d<=31;d++){let daily=['oil1_','oil2_','oil3_','oil4_'].reduce((s,p)=>s+Number(document.getElementById(p+d).value||0),0),reset=document.getElementById('oilReset_'+d).checked;if(reset)total=0;total+=daily;payload.days.push({day:d,shift1:Number(document.getElementById('oil1_'+d).value||0),shift2:Number(document.getElementById('oil2_'+d).value||0),shift3:Number(document.getElementById('oil3_'+d).value||0),chickenExtra:Number(document.getElementById('oil4_'+d).value||0),total,status:total<=330?'aman':total<=343?'order stok minyak':'ganti minyak',reset});}}
+ else {payload.date=document.getElementById('depHead_0').value;payload.deposits=[];for(let i=0;i<9;i++)payload.deposits.push({shift:document.getElementById('depShift_'+i).value,time:document.getElementById('depTime_'+i).value,amount:Number(document.getElementById('depAmount_'+i).value||0),depositor:document.getElementById('depBy_'+i).value,receiver:document.getElementById('depTo_'+i).value});payload.totalDeposit=Number(document.getElementById('depTotal').value||0);payload.summary=['OMSET STRUK Z','PENGELUARAN','OMSET BERSIH','OMSET CASH','OMSET SETOR','SHIFT 1','SHIFT 2','SHIFT 3'].map((label,i)=>({label,value:Number(document.getElementById('depSummary_'+i).value||0)}));}
+ let period=document.getElementById('refPeriod').value;call('saveSpecialModule',{module:current,branch:document.getElementById('refResto').value||context().branch,period,payload,context:context()},r=>{notify(r.message);loadReferenceHistory();});}
+function loadReferenceHistory(){call('getSpecialModule',{module:current,branch:context().branch,context:context()},rows=>{if(!rows.length){document.getElementById('thead').innerHTML='';document.getElementById('tbody').innerHTML='<tr><td>Belum ada data tersimpan.</td></tr>';return;}document.getElementById('thead').innerHTML='<tr><th>WAKTU SIMPAN</th><th>MODUL</th><th>RESTO/CABANG</th><th>PERIODE</th><th>RINGKASAN</th></tr>';document.getElementById('tbody').innerHTML=rows.map(r=>`<tr><td>${r.timestamp}</td><td>${r.module}</td><td>${r.branch}</td><td>${r.period}</td><td>${r.module==='KPH'?'4 kartu':r.module==='MINYAK'?'31 hari':`Total setor Rp${Number(r.payload.totalDeposit||0).toLocaleString('id-ID')}`}</td></tr>`).join('');});}
+
+function saveMaster(){let items=document.getElementById('masterItems').value.split('\n').map(x=>x.trim()).filter(Boolean);let key=current==='KPH'?'KPH_ITEMS':'SALES_ITEMS';call('saveMasterItems',{context:context(),key,items},r=>{notify(r.message);reload();});}
+
+function dashboardMonthDefault(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function dashboardBranchOptions(selected){
+ const all=['<option value="__ALL__">Semua Cabang</option>'];
+ (boot?.branches||[]).forEach(b=>all.push(`<option value="${escapeHtml(b)}" ${selected===b?'selected':''}>${escapeHtml(b)}</option>`));
+ return all.join('');
+}
+function renderDashboard(){
+ if(!boot)return;
+ const box=document.getElementById('dashboardContent');if(!box)return;
+ const period=document.getElementById('dashPeriod')?.value||dashboardMonthDefault();
+ const oldBranch=document.getElementById('dashBranch')?.value;
+ const branch=context().role==='CABANG'?context().branch:(oldBranch||'__ALL__');
+ const branchControl=context().role==='CABANG'
+  ? `<div class="dashboard-scope">Cabang: <b>${escapeHtml(context().branch)}</b> · Data hanya untuk cabang Anda</div>`
+  : `<div class="dashboard-filter"><label>FILTER CABANG</label><select id="dashBranch" onchange="renderDashboard()">${dashboardBranchOptions(branch)}</select></div>`;
+ box.innerHTML=`<div class="dashboard-shell">
+  <div class="dashboard-hero"><div class="dashboard-hero-top"><div><div class="dashboard-eyebrow">MODUL 5 · PUSAT KENDALI OPERASIONAL</div><h2>Dashboard Pembukuan</h2><p>Pantau penjualan, pembelian, kondisi minyak, KPH mingguan, dan penyetoran uang dalam satu ringkasan.</p></div></div>
+   <div class="dashboard-filters"><div class="dashboard-filter"><label>PERIODE LAPORAN</label><input id="dashPeriod" type="month" value="${escapeHtml(period)}" onchange="renderDashboard()"></div>${branchControl}</div>
+  </div>
+  <div id="dashKpis" class="dashboard-kpis"><div class="dashboard-empty" style="grid-column:1/-1">Memuat ringkasan lima modul...</div></div>
+  <div id="dashModules" class="dashboard-content-grid"></div>
+  <div class="dashboard-footer-note">Data diperbarui dari database Pembukuan · ${escapeHtml(period)}</div>
+ </div>`;
+ window.dashboardRequestId=(window.dashboardRequestId||0)+1;
+ const requestId=window.dashboardRequestId;
+ const filterBranch=context().role==='CABANG'?context().branch:(document.getElementById('dashBranch')?.value||'__ALL__');
+ call('getDashboardSummary',{period,branch:filterBranch,context:context()},data=>{
+  if(requestId!==window.dashboardRequestId)return;
+  renderDashboardData(data);
+ },err=>{
+  if(requestId!==window.dashboardRequestId)return;
+  document.getElementById('dashKpis').innerHTML=`<div class="dashboard-empty" style="grid-column:1/-1">Dashboard gagal dimuat: ${escapeHtml(err?.message||String(err))}</div>`;
+ });
+}
+function dashNumberFormat(v){return Number(v||0).toLocaleString('id-ID',{maximumFractionDigits:0});}
+function dashCurrency(v){return 'Rp'+dashNumberFormat(v);}
+function dashRanking(items,formatter,color){
+ if(!items?.length)return '<div class="dashboard-empty">Belum ada data pada periode ini.</div>';
+ const max=Math.max(1,...items.map(x=>Number(x.value||0)));
+ return `<div class="dashboard-ranking">${items.map((x,i)=>`<div class="dashboard-rank-row"><div class="dashboard-rank-no">${i+1}</div><div class="dashboard-rank-main"><div class="dashboard-rank-label" title="${escapeHtml(x.name)}">${escapeHtml(x.name)}</div><div class="dashboard-rank-track"><div class="dashboard-rank-fill" style="width:${Math.max(2,Number(x.value||0)/max*100)}%;${color?`background:${color}`:''}"></div></div></div><div class="dashboard-rank-value">${formatter(x.value)}</div></div>`).join('')}</div>`;
+}
+function dashCard(title,subtitle,tag,body,full=false){return `<article class="dashboard-card ${full?'full':''}"><div class="dashboard-card-head"><div><h3>${title}</h3><p>${subtitle}</p></div>${tag?`<span class="dashboard-card-tag">${tag}</span>`:''}</div>${body}</article>`;}
+function dashOilBadge(status){const cls=status==='GANTI MINYAK'?'danger':status==='ORDER MINYAK'?'warning':status==='AMAN'?'safe':'neutral';return `<span class="dashboard-status ${cls}">${escapeHtml(status)}</span>`;}
+function renderDashboardData(d){
+ const s=d.summary||{};
+ const kpis=[
+  {name:'Laporan Penjualan',value:dashCurrency(s.salesRevenue),sub:'Total OMSET KOTOR bulan ini',icon:'P',color:'#2563eb',soft:'#dbeafe'},
+  {name:'Tracking Expanse',value:dashCurrency(s.expenseTotal),sub:'Total pembelian / pengeluaran',icon:'E',color:'#d97706',soft:'#fef3c7'},
+  {name:'Ganti Minyak',value:String(Number(s.oilChange||0)+Number(s.oilOrder||0))+' cabang',sub:`${s.oilChange||0} perlu ganti · ${s.oilOrder||0} perlu order`,icon:'M',color:'#dc2626',soft:'#fee2e2'},
+  {name:'KPH Pekanan',value:String(s.kphWeeks||0)+' laporan',sub:'Total revenue KPH '+dashCurrency(s.kphRevenue),icon:'K',color:'#7c3aed',soft:'#ede9fe'},
+  {name:'Form Setor Uang',value:dashCurrency(s.depositTotal),sub:`${s.depositDays||0} hari dengan data setor`,icon:'S',color:'#059669',soft:'#d1fae5'}
+ ];
+ document.getElementById('dashKpis').innerHTML=kpis.map(x=>`<div class="dashboard-kpi" style="--kpi-color:${x.color};--kpi-soft:${x.soft}"><div class="dashboard-kpi-head"><span>${x.name}</span><span class="dashboard-kpi-icon">${x.icon}</span></div><strong>${x.value}</strong><small>${x.sub}</small></div>`).join('');
+ const oilStats=`<div class="dashboard-oil-summary"><div class="dashboard-oil-stat"><span>AMAN</span><b>${s.oilSafe||0}</b></div><div class="dashboard-oil-stat"><span>ORDER MINYAK</span><b>${s.oilOrder||0}</b></div><div class="dashboard-oil-stat"><span>GANTI MINYAK</span><b>${s.oilChange||0}</b></div></div>`;
+ const oilRows=(d.oilAlerts||[]).length?`<div class="dashboard-oil-list">${d.oilAlerts.map(x=>`<div class="dashboard-oil-row"><div><strong>${escapeHtml(x.branch)}</strong><small>${x.latestDay?`Hari ke-${x.latestDay} · Akumulasi ${dashNumberFormat(x.total)}`:'Belum ada pengukuran'} </small></div>${dashOilBadge(x.status)}</div>`).join('')}</div>`:'<div class="dashboard-empty">Belum ada data Ganti Minyak pada periode ini.</div>';
+ const oilBody=oilStats+oilRows;
+ const kphBody=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:13px"><div><div class="muted">Jumlah KPH tersimpan</div><b style="font-size:20px;color:#172554">${s.kphWeeks||0} minggu</b></div><div><div class="muted">Total revenue mingguan</div><b style="font-size:20px;color:#172554">${dashCurrency(s.kphRevenue)}</b></div></div>${dashRanking(d.topKph,x=>dashCurrency(x),'linear-gradient(90deg,#7c3aed,#c4b5fd)')}`;
+ const depositExpected=Number(s.depositExpectedShifts||0),depositDone=Number(s.depositCompletedShifts||0),depositPct=depositExpected?Math.min(100,depositDone/depositExpected*100):0;
+ const depositBody=`<div class="dashboard-shift-kpi"><strong>${depositDone}/${depositExpected}</strong><span>Shift telah diselesaikan dari seluruh data setor pada periode ini</span></div><div class="dashboard-progress"><span style="width:${depositPct}%"></span></div><div style="height:13px"></div>${dashRanking(d.depositBranches,x=>dashCurrency(x),'linear-gradient(90deg,#059669,#6ee7b7)')}`;
+ const recentDeposit=(d.depositRecent||[]).length?`<div class="dashboard-table-scroll"><table class="dashboard-mini-table"><thead><tr><th>TANGGAL</th><th>CABANG</th><th>TOTAL SETOR</th><th>PROGRES SHIFT</th></tr></thead><tbody>${d.depositRecent.slice(0,8).map(x=>`<tr><td>${escapeHtml(String(x.date||'').split('-').reverse().join('/'))}</td><td>${escapeHtml(x.branch)}</td><td class="numeric">${dashCurrency(x.totalDeposit)}</td><td>${x.completedShifts.length}/${x.shiftCount}</td></tr>`).join('')}</tbody></table></div>`:'<div class="dashboard-empty">Belum ada penyetoran pada periode ini.</div>';
+ const recentKph=(d.kphRecent||[]).length?`<div class="dashboard-table-scroll"><table class="dashboard-mini-table"><thead><tr><th>CABANG</th><th>MINGGU</th><th>PERIODE</th><th>REVENUE</th></tr></thead><tbody>${d.kphRecent.map(x=>`<tr><td>${escapeHtml(x.branch)}</td><td>${escapeHtml(x.weekNo||'–')}</td><td>${escapeHtml(x.startDate)} – ${escapeHtml(x.endDate)}</td><td class="numeric">${dashCurrency(x.totalRevenue)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="dashboard-empty">Belum ada KPH pada periode ini.</div>';
+ const modules=[];
+ modules.push(dashCard('5 Pengeluaran Tertinggi','Kategori pembelian dengan nominal terbesar dari Tracking Expanse','TRACKING EXPANSE',dashRanking(d.topExpense,x=>dashCurrency(x),'linear-gradient(90deg,#d97706,#fbbf24)')));
+ modules.push(dashCard('5 Produk Teratas','Jumlah produk tercatat pada Laporan Penjualan','PENJUALAN',dashRanking(d.topSales,x=>dashNumberFormat(x)+' unit','linear-gradient(90deg,#2563eb,#93c5fd)')));
+ modules.push(dashCard('Pemantauan Ganti Minyak','Status terakhir pengukuran per cabang pada periode terpilih','GANTI MINYAK',oilBody));
+ modules.push(dashCard('5 Menu Revenue Tertinggi','Peringkat menu berdasarkan total revenue mingguan dari KPH','KPH PEKANAN',kphBody));
+ modules.push(dashCard('Penyelesaian Setor Uang','Progres shift dan akumulasi setoran per cabang','SETOR UANG',depositBody));
+ modules.push(dashCard('Setoran Terbaru','Data tanggal terakhir yang memiliki penyetoran','SETOR UANG',recentDeposit,true));
+ modules.push(dashCard('KPH Terbaru','Laporan KPH mingguan yang masuk pada periode terpilih','KPH PEKANAN',recentKph,true));
+ document.getElementById('dashModules').innerHTML=modules.join('');
+}
+
+function rupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);}
+reload();
+</script>
+</body></html>
