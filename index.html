@@ -22,6 +22,7 @@
     .tablewrap{overflow:auto;max-height:360px;border:1px solid var(--line);border-radius:9px}
     table{border-collapse:collapse;width:100%;min-width:650px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:12px;white-space:nowrap}th{background:#f8fafc;position:sticky;top:0}
     .hidden{display:none!important}.status{padding:10px;border-radius:8px;background:#eff6ff;color:#1d4ed8;margin:12px 0;display:none}
+    .api-status{display:block;padding:10px 12px;border-radius:9px;margin:0 0 14px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px}.api-status.error{background:#fef2f2;border-color:#fecaca;color:#991b1b}.api-status.pending{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}.api-status button{margin-left:8px;border:0;border-radius:6px;background:#fff;color:#1d4ed8;padding:5px 9px;font-weight:700;cursor:pointer}
     .tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#eff6ff;color:#1d4ed8;font-size:11px}
     @media(max-width:760px){.app{display:block}.side{width:100%;padding:12px}.brand{padding:5px 8px 12px}.nav{display:flex;overflow:auto;gap:4px}.nav button{white-space:nowrap;width:auto}.main{padding:15px}.stats{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}h1{font-size:19px}}
   
@@ -153,6 +154,7 @@
         <select id="branch" onchange="reload()"><option>Cabang Uji 1</option><option>Cabang Uji 2</option></select>
       </div>
     </div>
+    <div id="apiStatus" class="api-status">Menghubungkan ke GAS Pembukuan...</div>
     <div id="notice" class="status"></div>
     <section id="dashboard"><div id="dashboardContent"></div></section>
     <section id="module" class="hidden">
@@ -173,69 +175,119 @@ document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',(
 function context(){return {role:document.getElementById('role').value,branch:document.getElementById('branch').value,user:'Pengguna Uji'};}
 // URL Web App GAS Pembukuan. Isi dengan URL deployment yang berakhiran /exec.
 const M5_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw6hYUx9fo3zLOY8auI--HOL3HvFaJOcW_6E56KFr3WfBbav7kSwKtky28QLCbqMo0JSQ/exec';
-const M5_API_TIMEOUT_MS = 60000;
+const M5_API_TIMEOUT_MS = 30000;
+const M5_API_WRITE_ACTIONS = new Set([
+ 'saveRecord','saveMonthlyGrid','saveSalesMaster','saveSalesDaily',
+ 'saveExpenseMaster','saveExpenseDaily','saveSpecialModule','saveKphWeek',
+ 'saveMasterItems','saveDepositDaily'
+]);
 
-/**
- * Komunikasi langsung GitHub Pages -> GAS.
- * Menggunakan POST form ke hidden iframe + postMessage untuk menghindari CORS
- * tanpa proxy/Worker. Data tidak dikirim ke layanan pihak ketiga.
- */
-function m5DirectGasRequest(action, payload){
+function m5MakeRequestId(){
+ return 'm5_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,12);
+}
+function m5Jsonp(params, timeoutMs=M5_API_TIMEOUT_MS){
  return new Promise((resolve,reject)=>{
   const endpoint=String(M5_GAS_API_URL||'').trim();
-  if(!endpoint || endpoint.indexOf('/macros/s/')<0 || !/\/exec(?:\?|$)/.test(endpoint)){
-   reject(new Error('URL Web App GAS belum diatur. Isi M5_GAS_API_URL dengan URL deployment GAS Pembukuan yang berakhiran /exec.'));
+  if(!endpoint || !/\/exec(?:\?|$)/.test(endpoint)){
+   reject(new Error('URL Web App GAS belum benar. Pastikan URL deployment berakhiran /exec.'));
    return;
   }
-  const requestId='m5_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10);
-  const frame=document.createElement('iframe');
-  frame.name='m5_api_frame_'+requestId;
-  frame.title='Koneksi API Pembukuan';
-  frame.style.cssText='display:none;width:0;height:0;border:0;';
-  frame.setAttribute('aria-hidden','true');
-  const form=document.createElement('form');
-  form.method='POST';form.action=endpoint;form.target=frame.name;
-  form.enctype='application/x-www-form-urlencoded';form.acceptCharset='UTF-8';
-  form.style.display='none';
-  const input=document.createElement('input');
-  input.type='hidden';input.name='m5_request';
-  input.value=JSON.stringify({requestId,action,payload:payload||{}});
-  form.appendChild(input);
+  const callbackName='m5cb_'+m5MakeRequestId().replace(/[^A-Za-z0-9_]/g,'_');
+  const script=document.createElement('script');
   let finished=false;
   const cleanup=()=>{
-   window.removeEventListener('message',onMessage);
    clearTimeout(timer);
-   try{form.remove();frame.remove();}catch(e){}
+   script.onerror=null;
+   try{script.remove();}catch(e){}
+   try{delete window[callbackName];}catch(e){window[callbackName]=undefined;}
   };
-  const finish=(err,data)=>{
-   if(finished)return;finished=true;cleanup();
-   if(err)reject(err);else resolve(data);
-  };
-  const onMessage=(event)=>{
-   // HtmlService dapat memakai iframe sandbox internal, jadi korelasikan balasan
-   // dengan requestId unik dan origin Google, bukan hanya event.source iframe luar.
-   const host=(()=>{try{return new URL(event.origin).hostname;}catch(e){return '';}})();
-   if(!(host==='script.google.com'||host.endsWith('.googleusercontent.com')))return;
-   const msg=event.data;
-   if(!msg||msg.type!=='M5_API_RESPONSE'||msg.requestId!==requestId)return;
-   if(msg.ok)finish(null,msg.data);
-   else finish(new Error(msg.error||'GAS mengembalikan kesalahan tanpa keterangan.'));
-  };
-  window.addEventListener('message',onMessage);
-  const timer=setTimeout(()=>finish(new Error('Waktu koneksi ke GAS habis. Periksa URL deployment, izin Web App, dan log eksekusi Apps Script.')),M5_API_TIMEOUT_MS);
-  document.body.appendChild(frame);
-  document.body.appendChild(form);
-  try{form.submit();}catch(e){finish(e);}
+  const finish=(err,data)=>{if(finished)return;finished=true;cleanup();if(err)reject(err);else resolve(data);};
+  window[callbackName]=(data)=>finish(null,data);
+  script.onerror=()=>finish(new Error('GAS tidak mengirim balasan JSONP. Pastikan Code.gs API versi terbaru sudah disimpan dan deployment /exec sudah diperbarui.'));
+  const q=new URLSearchParams({...params,callback:callbackName});
+  script.src=endpoint+(endpoint.includes('?')?'&':'?')+q.toString();
+  const timer=setTimeout(()=>finish(new Error('Waktu tunggu jawaban GAS habis. Periksa deployment /exec dan izin akses Web App.')),timeoutMs);
+  document.head.appendChild(script);
  });
+}
+function m5DirectGasRead(action,payload){
+ return m5Jsonp({m5_api:'call',action:String(action),payload:JSON.stringify(payload||{})}).then(response=>{
+  if(!response||response.ok!==true)throw new Error(response&&response.error||'GAS mengembalikan respons API yang tidak valid.');
+  return response.data;
+ });
+}
+function m5DirectGasWrite(action,payload){
+ return new Promise((resolve,reject)=>{
+  const requestId=m5MakeRequestId();
+  const endpoint=String(M5_GAS_API_URL||'').trim();
+  if(!endpoint || !/\/exec(?:\?|$)/.test(endpoint)){
+   reject(new Error('URL Web App GAS belum benar. Pastikan URL deployment berakhiran /exec.'));
+   return;
+  }
+  const url=endpoint+(endpoint.includes('?')?'&':'?')+'m5_api=write&requestId='+encodeURIComponent(requestId);
+  const body=JSON.stringify({requestId,action:String(action),payload:payload||{}});
+  let queued=false;
+  try{
+   // sendBeacon sends a simple text/plain POST cross-origin; its response is
+   // intentionally read through the JSONP result endpoint (no CORS/iframe).
+   const blob=new Blob([body],{type:'text/plain;charset=UTF-8'});
+   queued=navigator.sendBeacon(url,blob);
+  }catch(err){reject(new Error('Browser tidak dapat mengirim POST ke GAS: '+(err.message||err)));return;}
+  if(!queued){reject(new Error('Browser menolak mengirim data ke GAS. Periksa ukuran data atau izin browser.'));return;}
+  const started=Date.now();
+  const poll=()=>{
+   m5Jsonp({m5_api:'result',requestId},12000).then(result=>{
+    if(result&&result.pending){
+     if(Date.now()-started>M5_API_TIMEOUT_MS){reject(new Error('POST sudah dikirim, tetapi GAS belum mengembalikan hasil. Periksa Apps Script > Executions untuk melihat apakah doPost berjalan.'));return;}
+     setTimeout(poll,450);return;
+    }
+    if(!result||result.ok!==true){reject(new Error(result&&result.error||'GAS gagal menyimpan data.'));return;}
+    resolve(result.data);
+   }).catch(err=>{
+    if(Date.now()-started>M5_API_TIMEOUT_MS){reject(err);return;}
+    setTimeout(poll,700);
+   });
+  };
+  setTimeout(poll,350);
+ });
+}
+function m5DirectGasRequest(action,payload){
+ return M5_API_WRITE_ACTIONS.has(String(action))
+  ? m5DirectGasWrite(action,payload)
+  : m5DirectGasRead(action,payload);
+}
+function setApiStatus(message,state='ok'){
+ const box=document.getElementById('apiStatus');if(!box)return;
+ box.className='api-status '+(state==='error'?'error':state==='pending'?'pending':'');
+ box.textContent=message;
+ if(state==='error'){
+  const button=document.createElement('button');button.type='button';button.textContent='Coba Lagi';button.onclick=()=>reload();box.appendChild(button);
+ }
 }
 function call(fn,arg,ok,fail){
  m5DirectGasRequest(fn,arg).then(result=>{if(typeof ok==='function')ok(result);}).catch(e=>{
+  const message='API '+fn+' gagal: '+(e.message||String(e));
+  setApiStatus(message,'error');
   const handler=fail||((err)=>notify(err.message||String(err)));
   handler(e);
  });
 }
 function notify(s){let n=document.getElementById('notice');n.textContent=s;n.style.display='block';setTimeout(()=>n.style.display='none',4500);}
-function reload(){call('getBootstrap',{role:context().role,branch:context().branch,user:'Pengguna Uji'},b=>{boot=b;document.getElementById('branch').disabled=context().role!=='CABANG';if(context().role!=='CABANG')document.getElementById('branch').disabled=false;renderDashboard();if(!document.getElementById('module').classList.contains('hidden'))renderForm();});}
+function reload(){
+ setApiStatus('Menghubungkan ke GAS Pembukuan...','pending');
+ call('getBootstrap',{role:context().role,branch:context().branch,user:'Pengguna Uji'},b=>{
+  if(!b||!Array.isArray(b.branches)){setApiStatus('GAS terhubung, tetapi respons bootstrap tidak sesuai. Periksa versi Code.gs.','error');return;}
+  boot=b;
+  document.getElementById('branch').disabled=context().role==='CABANG';
+  setApiStatus('Terhubung ke GAS Pembukuan · '+(b.appName||'API aktif'),'ok');
+  renderDashboard();
+  if(!document.getElementById('module').classList.contains('hidden'))renderForm();
+ },err=>{
+  boot=null;
+  setApiStatus('Koneksi ke GAS Pembukuan gagal: '+(err.message||String(err)),'error');
+  document.getElementById('dashboardContent').innerHTML='<div class="panel"><b>Koneksi ke GAS Pembukuan gagal.</b><p class="muted">'+escapeHtml(err.message||String(err))+'</p><button class="btn secondary" onclick="reload()">Coba Lagi</button></div>';
+ });
+}
 function showPage(page){
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  const dash=page==='dashboard';document.getElementById('dashboard').classList.toggle('hidden',!dash);document.getElementById('module').classList.toggle('hidden',dash);
