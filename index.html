@@ -146,12 +146,9 @@
   <main class="main">
     <div class="top">
       <div><h1 id="title">Dashboard Pembukuan</h1><div class="muted">Ringkasan operasional dari lima modul Pembukuan</div></div>
-      <div class="actions">
-        <select id="role" onchange="reload()">
-          <option value="CABANG">Uji sebagai User Cabang</option><option value="SPV">Uji sebagai SPV</option>
-          <option value="PSD">Uji sebagai PSD</option><option value="ADMIN">Uji sebagai Admin</option>
-        </select>
-        <select id="branch" onchange="reload()"><option>Cabang Uji 1</option><option>Cabang Uji 2</option></select>
+      <div class="actions" style="align-items:center">
+        <div id="identityBadge" class="tag">Menunggu sesi ADM…</div>
+        <select id="branch" onchange="reload()" aria-label="Pilih cabang"><option value="">Cabang</option></select>
       </div>
     </div>
     <div id="apiStatus" class="api-status">Menghubungkan ke GAS Pembukuan...</div>
@@ -172,10 +169,11 @@ const MATRIX_ITEMS={PENJUALAN:['AYAM ORI', 'CE', 'CLBK', 'HAMER', 'REGULER', 'CH
 let matrixMode=false;
 let boot=null,current='PENJUALAN';
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-function context(){return {role:document.getElementById('role').value,branch:document.getElementById('branch').value,user:'Pengguna Uji'};}
+function context(){const c=boot&&boot.context?boot.context:{};return {role:String(c.role||''),branch:document.getElementById('branch')?.value||c.branch||'',user:String(c.user||''),displayName:String(c.displayName||c.user||'')};}
 // URL Web App GAS Pembukuan. Isi dengan URL deployment yang berakhiran /exec.
 const M5_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbw6hYUx9fo3zLOY8auI--HOL3HvFaJOcW_6E56KFr3WfBbav7kSwKtky28QLCbqMo0JSQ/exec';
 const M5_API_TIMEOUT_MS = 30000;
+let M5_AUTH_TOKEN = sessionStorage.getItem('m5_adm_auth_token') || '';
 const M5_API_WRITE_ACTIONS = new Set([
  'saveRecord','saveMonthlyGrid','saveSalesMaster','saveSalesDaily',
  'saveExpenseMaster','saveExpenseDaily','saveSpecialModule','saveKphWeek',
@@ -236,7 +234,7 @@ function m5DirectGasWrite(action,payload){
   if(!queued){reject(new Error('Browser menolak mengirim data ke GAS. Periksa ukuran data atau izin browser.'));return;}
   const started=Date.now();
   const poll=()=>{
-   m5Jsonp({m5_api:'result',requestId},12000).then(result=>{
+   m5Jsonp({m5_api:'result',requestId,authToken:M5_AUTH_TOKEN},12000).then(result=>{
     if(result&&result.pending){
      if(Date.now()-started>M5_API_TIMEOUT_MS){reject(new Error('POST sudah dikirim, tetapi GAS belum mengembalikan hasil. Periksa Apps Script > Executions untuk melihat apakah doPost berjalan.'));return;}
      setTimeout(poll,450);return;
@@ -252,9 +250,15 @@ function m5DirectGasWrite(action,payload){
  });
 }
 function m5DirectGasRequest(action,payload){
- return M5_API_WRITE_ACTIONS.has(String(action))
-  ? m5DirectGasWrite(action,payload)
-  : m5DirectGasRead(action,payload);
+ const name=String(action||'');
+ const body=Object.assign({},payload||{});
+ if(!['redeemAdmTicket','m5ApiPing'].includes(name)){
+  if(!M5_AUTH_TOKEN) return Promise.reject(new Error('Sesi ADM belum terhubung. Buka Pembukuan melalui menu ADM.'));
+  body.authToken=M5_AUTH_TOKEN;
+ }
+ return M5_API_WRITE_ACTIONS.has(name)
+  ? m5DirectGasWrite(name,body)
+  : m5DirectGasRead(name,body);
 }
 function setApiStatus(message,state='ok'){
  const box=document.getElementById('apiStatus');if(!box)return;
@@ -274,19 +278,63 @@ function call(fn,arg,ok,fail){
 }
 function notify(s){let n=document.getElementById('notice');n.textContent=s;n.style.display='block';setTimeout(()=>n.style.display='none',4500);}
 function reload(){
- setApiStatus('Menghubungkan ke GAS Pembukuan...','pending');
- call('getBootstrap',{role:context().role,branch:context().branch,user:'Pengguna Uji'},b=>{
-  if(!b||!Array.isArray(b.branches)){setApiStatus('GAS terhubung, tetapi respons bootstrap tidak sesuai. Periksa versi Code.gs.','error');return;}
+ if(!M5_AUTH_TOKEN){
+  setApiStatus('Belum ada sesi ADM. Buka Modul Pembukuan melalui menu ADM.','error');
+  renderNeedAdmSession('Sesi ADM belum ditemukan. Silakan login ke ADM PRIANGAN 2, lalu klik menu PEMBUKUAN.');
+  return;
+ }
+ setApiStatus('Memverifikasi sesi ADM dan memuat cabang…','pending');
+ const requestedBranch=document.getElementById('branch')?.value||'';
+ call('getBootstrap',{branch:requestedBranch},b=>{
+  if(!b||!Array.isArray(b.branches)||!b.context||!b.context.role){setApiStatus('GAS merespons, tetapi data identitas ADM tidak lengkap.','error');return;}
   boot=b;
-  document.getElementById('branch').disabled=context().role==='CABANG';
-  setApiStatus('Terhubung ke GAS Pembukuan · '+(b.appName||'API aktif'),'ok');
+  const select=document.getElementById('branch');
+  const oldValue=requestedBranch||b.context.branch||b.branches[0]||'';
+  select.innerHTML=b.branches.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join('');
+  select.value=b.branches.some(x=>String(x).toLowerCase()===String(oldValue).toLowerCase())?b.branches.find(x=>String(x).toLowerCase()===String(oldValue).toLowerCase()):b.branches[0];
+  select.disabled=b.context.role==='CABANG';
+  const label=(b.context.displayName||b.context.user||'Pengguna ADM')+' · '+b.context.role;
+  const badge=document.getElementById('identityBadge');if(badge)badge.textContent=label;
+  setApiStatus('Terhubung melalui ADM · '+(b.appName||'Pembukuan API')+' · '+b.branches.length+' cabang terotorisasi','ok');
   renderDashboard();
   if(!document.getElementById('module').classList.contains('hidden'))renderForm();
  },err=>{
   boot=null;
-  setApiStatus('Koneksi ke GAS Pembukuan gagal: '+(err.message||String(err)),'error');
-  document.getElementById('dashboardContent').innerHTML='<div class="panel"><b>Koneksi ke GAS Pembukuan gagal.</b><p class="muted">'+escapeHtml(err.message||String(err))+'</p><button class="btn secondary" onclick="reload()">Coba Lagi</button></div>';
+  setApiStatus('Verifikasi ADM gagal: '+(err.message||String(err)),'error');
+  document.getElementById('dashboardContent').innerHTML='<div class="panel"><b>Sesi ADM tidak dapat diverifikasi.</b><p class="muted">'+escapeHtml(err.message||String(err))+'</p><button class="btn secondary" onclick="reload()">Coba Lagi</button></div>';
  });
+}
+function renderNeedAdmSession(message){
+ const content=document.getElementById('dashboardContent');
+ if(content)content.innerHTML='<div class="panel"><h2>Masuk melalui ADM PRIANGAN 2</h2><p class="muted">'+escapeHtml(message)+'</p><p class="muted" style="margin-top:10px">Pembukuan memakai akun, role, dan coverage cabang dari ADM. Pilihan role manual sudah dinonaktifkan.</p></div>';
+ document.querySelectorAll('#nav button').forEach(b=>{b.disabled=true;b.style.opacity='.55';});
+}
+function startPembukuanFromAdm(){
+ const query=new URLSearchParams(location.search);
+ const ticket=query.get('sso_ticket');
+ if(ticket){
+  try{history.replaceState({},document.title,location.pathname+location.hash);}catch(e){}
+  setApiStatus('Memvalidasi tiket SSO dari ADM…','pending');
+  m5DirectGasRequest('redeemAdmTicket',{ticket}).then(result=>{
+   if(!result||!result.authToken)throw new Error('ADM tidak mengembalikan sesi Pembukuan.');
+   M5_AUTH_TOKEN=String(result.authToken);
+   sessionStorage.setItem('m5_adm_auth_token',M5_AUTH_TOKEN);
+   document.querySelectorAll('#nav button').forEach(b=>{b.disabled=false;b.style.opacity='1';});
+   reload();
+  }).catch(err=>{
+   sessionStorage.removeItem('m5_adm_auth_token');M5_AUTH_TOKEN='';
+   setApiStatus('SSO ADM gagal: '+(err.message||String(err)),'error');
+   renderNeedAdmSession(err.message||'Tiket SSO tidak dapat dipakai. Kembali ke ADM lalu buka Pembukuan lagi.');
+  });
+  return;
+ }
+ if(M5_AUTH_TOKEN){
+  document.querySelectorAll('#nav button').forEach(b=>{b.disabled=false;b.style.opacity='1';});
+  reload();
+ }else{
+  setApiStatus('Menunggu login dari ADM…','pending');
+  renderNeedAdmSession('Buka halaman Pembukuan menggunakan tombol PEMBUKUAN pada menu ADM. Jangan membuka GitHub Pages langsung.');
+ }
 }
 function showPage(page){
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
@@ -1151,6 +1199,6 @@ function renderDashboardData(d){
 }
 
 function rupiah(n){return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);}
-reload();
+startPembukuanFromAdm();
 </script>
 </body></html>
